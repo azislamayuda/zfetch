@@ -10,14 +10,20 @@ Designed as a lightweight alternative to Neofetch and Fastfetch, zfetch uses nat
 
 | Project | Details |
 | --- | --- |
-| Current source version | **v0.6.0** (draft, not released) |
+| Current source version | **v0.7.0** (draft, not released) |
 | Platform | **Linux** — native packages and portable builds |
 | CPU architectures | **x86_64 / amd64** and **aarch64 / arm64**, depending on format |
 | Language | **Rust (edition 2024)** |
 | License | **MIT** |
 | Author | [Azis Lamayuda](https://github.com/azislamayuda) |
 
-## What's new in v0.6.0 (draft)
+## What's new in v0.7.0 (draft)
+
+- **No subprocess on a normal run:** the shell version comes from the package database instead of running `bash --version`, and the unused `df` fallback is gone. With bash from dpkg the line now reads `bash 5.3` instead of `bash 5.3.9`; without a dpkg entry it reads `bash`.
+- **Smaller code:** `advanced.rs` and the hardware telemetry are split into smaller modules. Output is unchanged.
+- **Stricter builds:** `rust-version = "1.95"` and `cargo deny` (advisories, bans, licenses, sources) in CI.
+
+## What's new in v0.6.0
 
 - **`zfetch --snapshot <FILE>`:** save the stable configuration of this machine (OS, kernel, desktop, package counts, hardware models, capacities) to a new JSON file with `0600` permissions. Values that change every run (used memory and disk, uptime, local IP, battery level) are not stored. Combine with `--privacy` for a shareable snapshot.
 - **`zfetch --compare <FILE>`:** show what changed since a snapshot: changed, added, and removed fields, matched by name. Add `--format json` for a machine-readable diff. The exit code is 0 whether or not there are differences.
@@ -306,7 +312,7 @@ cargo build --locked --profile compact
 ./target/compact/zfetch --version
 ```
 
-The v0.6.0 development build passes **109 Rust unit tests and 4 integration tests** and the offline CLI smoke checks. The Release workflow with the new `attest` job has not run on GitHub yet. Performance depends on system load, enabled modules, kernel interfaces, and configuration. Prefer paired, repeatable benchmarks when comparing against other tools.
+The v0.7.0 development build passes **110 Rust unit tests and 4 integration tests** and the offline CLI smoke checks. Performance depends on system load, enabled modules, kernel interfaces, and configuration. Prefer paired, repeatable benchmarks when comparing against other tools.
 
 ## Compatibility notes
 

@@ -173,6 +173,7 @@ pub fn rpm_database_present() -> bool {
                 || root.join("Packages").exists()
         })
 }
+// shortcut: spawns `rpm -qa` on every RPM-distro run, read rpmdb.sqlite natively when startup is reported slow.
 fn count_rpm() -> Option<usize> {
     if !rpm_database_present() {
         return None;

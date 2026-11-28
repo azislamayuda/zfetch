@@ -1,12 +1,14 @@
-mod advanced;
 mod cli;
 mod config;
+mod config_cmd;
 mod display;
 mod doctor;
-mod hardware_ext;
+mod json;
 mod report;
 mod snapshot;
 mod system;
+mod telemetry;
+mod themes;
 mod update;
 
 use std::process::ExitCode;
@@ -43,11 +45,11 @@ fn run() -> Result<(), CliError> {
         cli::Action::Version => println!("zfetch {}", env!("CARGO_PKG_VERSION")),
         cli::Action::CheckUpdate => update::run(true).map_err(failure("zfetch update"))?,
         cli::Action::Update => update::run(false).map_err(failure("zfetch update"))?,
-        cli::Action::ListModules => advanced::list_modules(),
-        cli::Action::ListThemes => advanced::list_themes(),
-        cli::Action::InitConfig => advanced::init_config().map_err(usage)?,
+        cli::Action::ListModules => config_cmd::list_modules(),
+        cli::Action::ListThemes => themes::list_themes(),
+        cli::Action::InitConfig => config_cmd::init_config().map_err(usage)?,
         cli::Action::ValidateConfig(path) => {
-            advanced::validate_config(path.as_deref()).map_err(usage)?;
+            config_cmd::validate_config(path.as_deref()).map_err(usage)?;
         }
         cli::Action::Doctor { privacy, config } => doctor::run(privacy, config.as_deref()),
         cli::Action::Benchmark(path) => {
@@ -77,14 +79,14 @@ fn run() -> Result<(), CliError> {
                 options.hardware_details = true;
             }
             let mut config = config::Config::load(options.config.as_deref()).map_err(usage)?;
-            advanced::configure(&mut config, &options).map_err(usage)?;
+            config_cmd::configure(&mut config, &options).map_err(usage)?;
             let mut info = system::collect(&config, options.hardware_details);
-            let telemetry = hardware_ext::enrich(&mut info, &config, &options);
+            let telemetry = telemetry::enrich(&mut info, &config, &options);
             // Redact before rendering/serialization, never as a terminal-only filter.
             let sensitive = options.privacy.then(|| report::protect_info(&mut info));
             if options.format == cli::OutputFormat::Json {
-                let mut data = advanced::json_document(&info, &config);
-                hardware_ext::augment_json(&mut data, &telemetry);
+                let mut data = json::json_document(&info, &config);
+                telemetry::augment_json(&mut data, &telemetry);
                 if let Some(ref sensitive) = sensitive {
                     report::protect_json(&mut data, sensitive);
                 }

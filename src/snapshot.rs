@@ -1,6 +1,6 @@
 //! v0.6.0 machine snapshots (`--snapshot`) and comparison (`--compare`).
 //! A snapshot holds only values that do not change from run to run; see
-//! docs/design/SNAPSHOT-DESIGN-v0.6.0.md. Never called on a normal run.
+//! docs/history/design/SNAPSHOT-DESIGN-v0.6.0.md. Never called on a normal run.
 use crate::{
     config::{Config, HARDWARE_MODULES, SYSTEM_MODULES},
     report::{self, Sensitive},

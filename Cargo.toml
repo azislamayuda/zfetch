@@ -1,8 +1,10 @@
 
 [package]
 name = "zfetch"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
+# if-let guards (src/cli.rs) need 1.95; json5 alone needs 1.88.
+rust-version = "1.95"
 
 description = "A fast, lightweight and customizable Linux system information tool written in Rust"
 license = "MIT"
@@ -21,10 +23,6 @@ json5 = "1.3"
 libc = "0.2"
 serde = { version = "1.0.229", features = ["derive"] }
 
-# ============================================
-# ZFETCH RELEASE OPTIMIZATION
-# ============================================
-
 [profile.release]
 opt-level = 3
 lto = "thin"
@@ -34,16 +32,11 @@ strip = "symbols"
 debug = false
 incremental = false
 
-# Experimental compact build
 [profile.compact]
 inherits = "release"
 opt-level = "s"
 lto = "fat"
 codegen-units = 1
-
-# ============================================
-# ZFETCH DEBIAN PACKAGE
-# ============================================
 
 [package.metadata.deb]
 
@@ -58,10 +51,7 @@ priority = "optional"
 # Detect runtime library dependencies.
 depends = "apt, curl, coreutils, dpkg, $auto"
 
-# Use our optimized compact Rust profile.
 profile = "compact"
-
-# Files included in the Debian package.
 
 
 extended-description = """

@@ -1,58 +1,14 @@
-//! v0.3.0 advanced CLI operations. Everything here is offline on normal runs.
+//! `--list-modules`, `--init-config`, `--validate-config`, and CLI options applied to the config.
 use crate::{
     cli::{Options, Preset},
-    config::{Config, HARDWARE_MODULES, NamedColor, SYSTEM_MODULES, default_config_path},
-    system::SystemInfo,
+    config::{Config, HARDWARE_MODULES, SYSTEM_MODULES, default_config_path},
+    themes::apply_theme,
 };
-use serde_json::{Map, Value, json};
-use std::{
-    collections::HashSet,
-    env, fs,
-    io::{IsTerminal, Write},
-    path::PathBuf,
-};
-
-pub const THEMES: &[&str] = &[
-    "default",
-    "monochrome",
-    "nord",
-    "gruvbox",
-    "rust",
-    "high-contrast",
-];
+use std::{collections::HashSet, fs, io::Write, path::PathBuf};
 
 pub fn list_modules() {
     println!("SYSTEM:  {}", SYSTEM_MODULES.join(", "));
     println!("HARDWARE: {}", HARDWARE_MODULES.join(", "));
-}
-
-pub fn list_themes() {
-    let use_color = std::io::stdout().is_terminal() && env::var_os("NO_COLOR").is_none();
-    println!("Available ANSI themes (logo / heading / label / value):");
-    for name in THEMES {
-        let mut config = Config::default();
-        // Every listed name is a supported theme by construction.
-        if apply_theme(&mut config, name).is_err() {
-            continue;
-        }
-        let colors = [
-            config.theme.logo_color,
-            config.theme.heading_color,
-            config.theme.label_color,
-            config.theme.value_color,
-        ];
-        print!("  {name:<14} ");
-        for color in colors {
-            if use_color {
-                print!("\x1b[{}m██\x1b[0m ", color.ansi());
-            } else {
-                print!("[{}] ", color.ansi());
-            }
-        }
-        println!();
-    }
-    println!("Try: zfetch --theme nord --layout classic");
-    println!("Themes use the existing eight ANSI named colors, not truecolor palettes.");
 }
 
 fn validate_names(names: &[String]) -> Result<(), String> {
@@ -63,28 +19,6 @@ fn validate_names(names: &[String]) -> Result<(), String> {
             ));
         }
     }
-    Ok(())
-}
-
-fn apply_theme(config: &mut Config, name: &str) -> Result<(), String> {
-    use NamedColor::{Blue, Cyan, Gray, Green, Red, White, Yellow};
-    let (logo, heading, label, value) = match name {
-        "default" => (Red, Cyan, White, Gray),
-        "monochrome" => (White, White, White, Gray),
-        "nord" => (Cyan, Blue, White, Gray),
-        "gruvbox" => (Yellow, Green, White, Gray),
-        "rust" => (Red, Yellow, White, Gray),
-        "high-contrast" => (Yellow, Cyan, White, White),
-        _ => {
-            return Err(format!(
-                "Unknown theme: '{name}'. Run zfetch --list-themes."
-            ));
-        }
-    };
-    config.theme.logo_color = logo;
-    config.theme.heading_color = heading;
-    config.theme.label_color = label;
-    config.theme.value_color = value;
     Ok(())
 }
 
@@ -136,72 +70,6 @@ pub fn configure(config: &mut Config, options: &Options) -> Result<(), String> {
         apply_theme(config, theme)?;
     }
     config.validate()
-}
-
-/// JSON is a machine-readable contract: strings retain the v0.2 detector values;
-/// disk usage is exported separately as numeric byte counters.
-pub fn json_document(info: &SystemInfo, config: &Config) -> Value {
-    let on = |key| config.modules.enabled(key);
-    let mut system = Map::new();
-    let mut hardware = Map::new();
-    for (key, value) in [
-        ("os", &info.os),
-        ("kernel", &info.kernel),
-        ("arch", &info.arch),
-        ("shell", &info.shell),
-        ("de", &info.desktop),
-        ("session", &info.session),
-        ("wm", &info.wm),
-        ("terminal", &info.terminal),
-        ("packages", &info.packages),
-    ] {
-        if on(key) {
-            system.insert(key.into(), json!(value));
-        }
-    }
-    // JSON v1 contract: memory has no percentage, swap keeps it.
-    for (key, value) in [
-        ("host", info.host.clone()),
-        ("bios", info.bios.clone()),
-        ("cpu", info.cpu.clone()),
-        ("gpu", info.gpu.clone()),
-        ("memory", info.memory_text(false)),
-        ("swap", info.swap_text(true)),
-        ("local_ip", info.local_ip.clone()),
-        ("uptime", info.uptime.clone()),
-    ] {
-        if on(key) {
-            hardware.insert(key.into(), json!(value));
-        }
-    }
-    if on("display") {
-        hardware.insert("display".into(), json!(&info.displays));
-    }
-    if on("disk") {
-        let disks: Vec<Value> = info
-            .disks
-            .iter()
-            .filter(|d| config.display.show_efi || d.mount_point != "/boot/efi")
-            .map(|d| {
-                json!({
-                    "mount_point": d.mount_point, "filesystem": d.filesystem,
-                    "used_bytes": d.usage.used, "total_bytes": d.usage.total
-                })
-            })
-            .collect();
-        hardware.insert("disk".into(), json!(disks));
-    }
-    if on("battery") {
-        let battery = info.battery.as_ref().map(|b| b.formatted(true));
-        hardware.insert("battery".into(), json!(battery));
-    }
-    json!({
-        "schema_version": 1,
-        "zfetch_version": env!("CARGO_PKG_VERSION"),
-        "identity": {"username": info.username, "hostname": info.hostname},
-        "system": system,
-        "hardware": hardware
-    })
 }
 
 const DEFAULT_JSONC: &str = r#"{
@@ -281,10 +149,5 @@ mod tests {
     fn default_config_is_valid_json5() {
         let cfg: Config = json5::from_str(DEFAULT_JSONC).unwrap();
         cfg.validate().unwrap();
-    }
-    #[test]
-    fn themes_reject_unknown() {
-        let mut cfg = Config::default();
-        assert!(apply_theme(&mut cfg, "no-such-theme").is_err());
     }
 }

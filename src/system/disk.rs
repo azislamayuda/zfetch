@@ -1,5 +1,5 @@
 use super::util::Usage;
-use std::{collections::HashSet, ffi::CString, fs, mem::MaybeUninit, process::Command};
+use std::{collections::HashSet, ffi::CString, fs, mem::MaybeUninit};
 
 #[derive(Debug)]
 pub struct DiskInfo {
@@ -35,10 +35,6 @@ fn supported_filesystem(name: &str) -> bool {
             | "vfat"
     )
 }
-
-// ============================================
-// MOUNTINFO PARSER
-// ============================================
 
 struct MountEntry {
     source: String,
@@ -101,19 +97,12 @@ fn parse_mount(line: &str) -> Option<MountEntry> {
     })
 }
 
-// ============================================
-// NATIVE FILESYSTEM STATISTICS
-// ============================================
-
 fn filesystem_usage(path: &str) -> Option<(u64, u64)> {
     let path = CString::new(path).ok()?;
 
     let mut stats = MaybeUninit::<libc::statvfs>::uninit();
 
-    // SAFETY:
-    // `path` is a valid NUL-terminated CString.
-    // `stats` points to writable memory with the correct type.
-    // We read the result only if statvfs returns success.
+    // SAFETY: `path` is NUL-terminated and `stats` is read only after statvfs succeeds.
     let result = unsafe { libc::statvfs(path.as_ptr(), stats.as_mut_ptr()) };
 
     if result != 0 {
@@ -138,7 +127,7 @@ fn filesystem_usage(path: &str) -> Option<(u64, u64)> {
     Some((used, total))
 }
 
-fn native_disks() -> Vec<DiskInfo> {
+pub fn all() -> Vec<DiskInfo> {
     let Ok(content) = fs::read_to_string("/proc/self/mountinfo") else {
         return Vec::new();
     };
@@ -189,89 +178,6 @@ fn sort_disks(disks: &mut [DiskInfo]) {
         (a.mount_point != "/", &a.mount_point).cmp(&(b.mount_point != "/", &b.mount_point))
     });
 }
-
-// ============================================
-// FALLBACK: ORIGINAL DF IMPLEMENTATION
-// ============================================
-
-fn df_fallback() -> Vec<DiskInfo> {
-    let Ok(output) = Command::new("df").args(["-P", "-T", "-B1", "-l"]).output() else {
-        return Vec::new();
-    };
-
-    if !output.status.success() {
-        return Vec::new();
-    }
-
-    let text = String::from_utf8_lossy(&output.stdout);
-
-    let mut disks = Vec::new();
-    let mut seen_devices = HashSet::new();
-
-    for line in text.lines().skip(1) {
-        let mut parts = line.split_whitespace();
-
-        let Some(device) = parts.next() else {
-            continue;
-        };
-
-        let Some(filesystem) = parts.next() else {
-            continue;
-        };
-
-        if !supported_filesystem(filesystem) {
-            continue;
-        }
-
-        let Some(total) = parts.next().and_then(|v| v.parse::<u64>().ok()) else {
-            continue;
-        };
-
-        let Some(used) = parts.next().and_then(|v| v.parse::<u64>().ok()) else {
-            continue;
-        };
-
-        let _available = parts.next();
-        let _percentage = parts.next();
-
-        let mount_point = parts.collect::<Vec<_>>().join(" ");
-
-        if total == 0 || mount_point.is_empty() {
-            continue;
-        }
-
-        if !seen_devices.insert(device.to_string()) {
-            continue;
-        }
-
-        disks.push(DiskInfo {
-            mount_point,
-            filesystem: filesystem.to_string(),
-            usage: Usage { used, total },
-        });
-    }
-
-    sort_disks(&mut disks);
-    disks
-}
-
-// ============================================
-// PUBLIC API
-// ============================================
-
-pub fn all() -> Vec<DiskInfo> {
-    let disks = native_disks();
-
-    if disks.is_empty() {
-        df_fallback()
-    } else {
-        disks
-    }
-}
-
-// ============================================
-// UNIT TESTS
-// ============================================
 
 #[cfg(test)]
 mod tests {

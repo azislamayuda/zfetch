@@ -285,7 +285,7 @@ mod tests {
         let config = crate::config::Config::default();
 
         let text = crate::display::plain_report(&info, &config);
-        let mut json = crate::advanced::json_document(&info, &config);
+        let mut json = crate::json::json_document(&info, &config);
         json["hardware"]["serial_number"] = "SN-123456".into();
         json["metadata"] = json!({"mac_address": "11:22:33:44:55:66", "ipv6": "2001:db8::1"});
         protect_json(&mut json, &sensitive);

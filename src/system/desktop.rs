@@ -69,7 +69,7 @@ fn command_version(command: &str) -> Option<String> {
 
 fn desktop_version(desktop: Desktop) -> Option<String> {
     match desktop {
-        // dpkg status is a file read; the subprocess runs only on non-Debian systems.
+        // shortcut: only dpkg is read, other cases spawn `--version`; read more package DBs when startup is reported slow.
         Desktop::Gnome => {
             package_db::installed_version("gnome-shell").or_else(|| command_version("gnome-shell"))
         }
