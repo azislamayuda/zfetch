@@ -183,6 +183,9 @@ jobs:
     timeout-minutes: 45
     container:
       image: rockylinux:9
+      # The image declares no PATH, so a $GITHUB_PATH entry would replace the default.
+      env:
+        PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     strategy:
       fail-fast: false
       matrix:
