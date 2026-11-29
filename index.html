@@ -6,24 +6,29 @@
 <title>zfetch: fast Linux system information CLI in Rust</title>
 <meta name="description" content="zfetch is a fast, lightweight Linux system information CLI in Rust. Offline by default, with JSON output and native packages.">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-/* Palette comes from zfetch's default theme: red for the logo, cyan for section headings. */
+/* Soft tinted neutrals; the 3D scene reads --line and --die at runtime. */
 :root {
-  --bg: #ffffff; --ink: #000000; --muted: #4a4a4a; --rule: #767676; --panel: #f3f3f3;
-  --red: #b00000; --on-red: #ffffff; --cyan: #006d70;
-  --pad: 16px; --sec: 3rem;
+  --bg: #f5f2ec; --surface: #ebe7de; --code: #e3ebe6; --ink: #1f2a2e; --muted: #4a5a5f; --rule: #7d8a86;
+  --accent: #2b6e62; --on-accent: #f5f2ec; --line: var(--accent); --die: var(--ink);
+  --pad: 16px; --sec: 3rem; --ease: 250ms ease-out;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #000000; --ink: #ffffff; --muted: #b3b3b3; --rule: #8c8c8c; --panel: #141414;
-    --red: #ff6b6b; --on-red: #000000; --cyan: #2ec4c4; }
+  :root { --bg: #1a2326; --surface: #223035; --code: #1f3330; --ink: #e4e8e2; --muted: #a9b6b0; --rule: #6f817d;
+    --accent: #7cc4b0; --on-accent: #1a2326; }
 }
+:root[data-theme="dark"] { --bg: #1a2326; --surface: #223035; --code: #1f3330; --ink: #e4e8e2; --muted: #a9b6b0; --rule: #6f817d;
+  --accent: #7cc4b0; --on-accent: #1a2326; }
 @media (min-width: 768px) { :root { --pad: 32px; --sec: 4.5rem; } }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; overflow-wrap: break-word; }
 a { color: inherit; text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 2px; }
+/* Accent only for links inside running text; nav, buttons and footer lists keep the ink color. */
+p a, .prose li a, dd a { color: var(--accent); }
 button, summary { cursor: pointer; font: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 code, pre { font-family: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, monospace; }
@@ -31,20 +36,27 @@ code { font-size: 0.9em; }
 .wrap { max-width: 72rem; margin: 0 auto; padding: 0 var(--pad); }
 .prose { max-width: 42rem; }
 .muted { color: var(--muted); }
-.skip { position: absolute; left: -999px; top: 8px; z-index: 2; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; background: var(--bg); }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 3; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; background: var(--bg); }
 .skip:focus { left: var(--pad); }
 
-/* Navigation: links stay visible without JavaScript; the Menu button only exists when JS runs. */
-.top { border-bottom: 1px solid var(--rule); }
+/* Navigation: without JavaScript the links are always open; with JS the menu row animates its grid track. */
+.top { position: relative; z-index: 2; border-bottom: 1px solid var(--rule); }
 .top nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
-.brand { display: inline-flex; align-items: center; min-height: 56px; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; color: var(--red); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; min-height: 56px; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; color: var(--accent); text-decoration: none; }
+.menu { display: grid; grid-template-rows: 1fr; }
+.menu > .nav-links { min-height: 0; overflow: hidden; }
 .nav-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
 .nav-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .nav-links a:hover { text-decoration: underline; }
 .menu-btn { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 4px; background: none; color: var(--ink); }
 @media (max-width: 767px) {
-  .js .nav-links { display: none; flex-basis: 100%; flex-direction: column; padding-bottom: 0.5rem; }
-  .js .nav-links.open { display: flex; }
+  .menu { flex-basis: 100%; }
+  /* The open menu overlays the page, so closing it never moves the section a link just scrolled to. */
+  .js .menu { position: absolute; top: 100%; left: 0; right: 0; padding: 0 var(--pad); background: var(--bg); border-bottom: 1px solid var(--rule);
+    grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--ease), visibility 0s linear 250ms; }
+  .js .menu.open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--ease), visibility 0s; }
+  .js .nav-links { flex-direction: column; }
+  .js .menu.open > .nav-links { padding-bottom: 0.5rem; }
 }
 @media (min-width: 768px) { .menu-btn { display: none; } }
 
@@ -55,11 +67,11 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.25rem, 4.2vw + 1rem, 4.25rem); line-he
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.75rem 0 0; padding: 0; list-style: none; }
 .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 2px solid var(--ink); border-radius: 4px; font-weight: 700; text-decoration: none; }
 .btn:hover { text-decoration: underline; }
-.btn.primary { background: var(--red); border-color: var(--red); color: var(--on-red); }
-.scene { position: relative; height: 240px; color: var(--cyan); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.scene { position: relative; height: 240px; color: var(--line); }
 .scene svg, .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scene polygon, .scene polyline, .scene line { fill: none; stroke-width: 1.25; stroke: currentColor; vector-effect: non-scaling-stroke; }
-.scene .d { stroke: var(--red); }
+.scene .d { stroke: var(--die); }
 .scene.live svg { display: none; }
 @media (min-width: 768px) { .scene { height: 340px; } }
 @media (min-width: 1024px) {
@@ -70,19 +82,19 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.25rem, 4.2vw + 1rem, 4.25rem); line-he
 /* Section headings echo zfetch's own "SYSTEM INFO ────" heading line. */
 section.block { padding-bottom: var(--sec); }
 h2 { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.25rem; font-size: clamp(1.5rem, 1.5vw + 1rem, 2rem); line-height: 1.2; letter-spacing: -0.02em; }
-h2::after { content: ""; flex: 1; min-width: 2rem; height: 2px; background: var(--cyan); }
+h2::after { content: ""; flex: 1; min-width: 2rem; height: 2px; background: var(--accent); }
 h3 { margin: 0 0 0.5rem; font-size: 1.0625rem; }
 p { margin: 0 0 1rem; }
 ul { margin: 0 0 1rem; padding-left: 1.25rem; }
 li { margin: 0.3rem 0; }
 
-pre { margin: 0; padding: 14px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; overflow-x: auto; line-height: 1.5; }
+pre { margin: 0; padding: 14px 16px; background: var(--code); border: 1px solid var(--rule); border-radius: 4px; overflow-x: auto; line-height: 1.5; }
 pre.cmd { white-space: pre-wrap; word-break: break-all; }
 pre + p { margin-top: 1rem; }
 .cmds { display: grid; gap: 1.5rem; margin-bottom: 1.25rem; }
 .cmd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
 .copy { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 4px; background: none; color: var(--ink); }
-.copy:active { background: var(--panel); }
+.copy:active { background: var(--surface); }
 .copy-status { margin: 0; font-size: 0.95rem; color: var(--muted); }
 @media (min-width: 768px) { .cmds { grid-template-columns: 1fr 1fr; } }
 
@@ -104,10 +116,27 @@ details { border-top: 1px solid var(--rule); }
 details:last-of-type { border-bottom: 1px solid var(--rule); }
 summary { display: flex; align-items: center; min-height: 48px; padding: 0.5rem 0; font-weight: 700; }
 details p { max-width: 42rem; }
+/* Browsers without ::details-content open the answer instantly, which is fine. */
+details::details-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--ease), content-visibility 250ms allow-discrete; }
+details[open]::details-content { grid-template-rows: 1fr; }
+details > p { min-height: 0; overflow: hidden; }
 
-footer { border-top: 1px solid var(--rule); padding: 2rem 0 3rem; font-size: 0.975rem; }
+footer { border-top: 1px solid var(--rule); padding: 2rem 0 5.5rem; font-size: 0.975rem; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0; padding: 0; list-style: none; }
 .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.top-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 600px; pointer-events: none; }
+.to-top { position: fixed; z-index: 2; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid var(--ink); border-radius: 6px;
+  background: var(--surface); color: var(--ink); opacity: 0; transform: translateY(8px); visibility: hidden;
+  transition: opacity var(--ease), transform var(--ease), visibility 0s linear 250ms; }
+.to-top.show { opacity: 1; transform: none; visibility: visible; transition: opacity var(--ease), transform var(--ease), visibility 0s; }
+.to-top svg { width: 22px; height: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after, ::details-content { transition: none !important; }
+}
 </style>
 <script type="importmap">
 {
@@ -123,23 +152,26 @@ footer { border-top: 1px solid var(--rule); padding: 2rem 0 3rem; font-size: 0.9
 </script>
 </head>
 <body>
+<div class="top-sentinel" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">
+<header class="top" id="top">
   <nav class="wrap" aria-label="Main">
     <a class="brand" href="#top">zfetch</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" hidden>Menu</button>
-    <ul class="nav-links" id="nav-links">
-      <li><a href="#install">Install</a></li>
-      <li><a href="#features">Features</a></li>
-      <li><a href="#privacy">Privacy</a></li>
-      <li><a href="#faq">FAQ</a></li>
-      <li><a href="https://github.com/azislamayuda/zfetch">GitHub</a></li>
-    </ul>
+    <div class="menu" id="nav-links">
+      <ul class="nav-links">
+        <li><a href="#install">Install</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="https://github.com/azislamayuda/zfetch">GitHub</a></li>
+      </ul>
+    </div>
   </nav>
 </header>
 
 <main id="main">
-  <section class="hero wrap" id="top" aria-labelledby="hero-title">
+  <section class="hero wrap" aria-labelledby="hero-title">
     <div>
       <h1 id="hero-title">Fast. Lightweight. Rust-powered. Built for Linux.</h1>
       <p class="lead">zfetch is an open-source system information CLI written in Rust. It reads native Linux interfaces, prints a clean terminal view or JSON, and makes no network connection on a normal run.</p>
@@ -328,20 +360,38 @@ zfetch --validate-config</code></pre>
       <li><a href="https://github.com/azislamayuda/zfetch/blob/main/README.md">README</a></li>
       <li><a href="https://github.com/azislamayuda/zfetch/issues">Issues</a></li>
       <li><a href="https://github.com/azislamayuda/zfetch/blob/main/LICENSE">License</a></li>
+      <li><a href="#top">Back to top</a></li>
     </ul>
   </div>
 </footer>
+
+<button class="to-top" type="button" aria-label="Back to top" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
 
 <script>
 document.documentElement.classList.add('js');
 (() => {
   const btn = document.querySelector('.menu-btn');
   const links = document.getElementById('nav-links');
+  const toTop = document.querySelector('.to-top');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let scrolled = false;
+  const syncTop = () => toTop.classList.toggle('show', scrolled && !links.classList.contains('open'));
   btn.hidden = false;
-  const setOpen = open => { btn.setAttribute('aria-expanded', String(open)); links.classList.toggle('open', open); };
+  toTop.hidden = false;
+  const setOpen = open => { btn.setAttribute('aria-expanded', String(open)); links.classList.toggle('open', open); syncTop(); };
   btn.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  // Focus follows the tapped link to its section; only Escape sends focus back to the toggle.
   links.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && links.classList.contains('open')) { setOpen(false); btn.focus(); } });
+
+  // The sentinel is 600px tall, so it leaves the viewport once the page has scrolled past 600px.
+  new IntersectionObserver(([e]) => { scrolled = !e.isIntersecting; syncTop(); }).observe(document.querySelector('.top-sentinel'));
+  toTop.addEventListener('click', () => {
+    scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
+    document.querySelector('.brand').focus({ preventScroll: true });
+  });
 
   // The clipboard API is missing on plain http and in some embedded browsers; fall back to selecting the text.
   for (const pre of document.querySelectorAll('.cmds pre')) {
@@ -391,9 +441,9 @@ async function start() {
   const dieMat = new T.LineBasicMaterial();
   const pinMat = new T.PointsMaterial({ size: 2, sizeAttenuation: false });
   const paint = () => {
-    lineMat.color.set(css('--cyan'));
-    pinMat.color.set(css('--cyan'));
-    dieMat.color.set(css('--red'));
+    lineMat.color.set(css('--line'));
+    pinMat.color.set(css('--line'));
+    dieMat.color.set(css('--die'));
   };
   paint();
 
