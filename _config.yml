@@ -1,0 +1,5 @@
+exclude:
+  - docs/landing/
+  - docs/history/
+  - docs/design/
+  - docs/development/
