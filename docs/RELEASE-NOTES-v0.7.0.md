@@ -1,7 +1,5 @@
 # zfetch v0.7.0: Release Notes
 
-Status: **Draft for owner review.**
-
 zfetch v0.7.0 "Lean & Fast" is a maintenance release with no new features. A normal run no
 longer starts any subprocess, the code is split into smaller modules, and CI checks the
 dependencies. Normal runs stay offline.

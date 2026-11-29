@@ -10,46 +10,28 @@ Designed as a lightweight alternative to Neofetch and Fastfetch, zfetch uses nat
 
 | Project | Details |
 | --- | --- |
-| Current source version | **v0.7.0** (draft, not released) |
+| Latest release | **v0.7.0** (published 2026-11-29) |
 | Platform | **Linux** — native packages and portable builds |
 | CPU architectures | **x86_64 / amd64** and **aarch64 / arm64**, depending on format |
 | Language | **Rust (edition 2024)** |
 | License | **MIT** |
 | Author | [Azis Lamayuda](https://github.com/azislamayuda) |
 
-## What's new in v0.7.0 (draft)
+## What's new in v0.7.0
 
-- **No subprocess on a normal run:** the shell version comes from the package database instead of running `bash --version`, and the unused `df` fallback is gone. With bash from dpkg the line now reads `bash 5.3` instead of `bash 5.3.9`; without a dpkg entry it reads `bash`.
+- **No subprocess on a normal run:** the shell version comes from the package database instead of running `bash --version`, and the unused `df` fallback is gone. With bash from dpkg the line now reads `bash 5.3` instead of `bash 5.3.9`; without a dpkg entry it reads `bash`. On RPM distributions and some desktops a command still runs; see "Known limitations" in the release notes.
 - **Smaller code:** `advanced.rs` and the hardware telemetry are split into smaller modules. Output is unchanged.
 - **Stricter builds:** `rust-version = "1.95"` and `cargo deny` (advisories, bans, licenses, sources) in CI.
 
-## What's new in v0.6.0
+Full notes and measurements: [docs/RELEASE-NOTES-v0.7.0.md](docs/RELEASE-NOTES-v0.7.0.md).
 
-- **`zfetch --snapshot <FILE>`:** save the stable configuration of this machine (OS, kernel, desktop, package counts, hardware models, capacities) to a new JSON file with `0600` permissions. Values that change every run (used memory and disk, uptime, local IP, battery level) are not stored. Combine with `--privacy` for a shareable snapshot.
-- **`zfetch --compare <FILE>`:** show what changed since a snapshot: changed, added, and removed fields, matched by name. Add `--format json` for a machine-readable diff. The exit code is 0 whether or not there are differences.
-- **`--update` APT notice fixed:** the download directory can now be read by APT's `_apt` sandbox user, so the "Download is performed unsandboxed as root" notice no longer appears. Ctrl-C during an update now removes the downloaded files.
-- **Signed releases:** release packages get GitHub build provenance, and `SHA256SUMS` gets a keyless Sigstore signature (`SHA256SUMS.sigstore.json`).
+### Earlier releases
 
-## What's new in v0.5.0
+- **v0.6.0:** `--snapshot` and `--compare`, the APT `_apt` sandbox notice fix for `--update`, and signed release files. See [docs/RELEASE-NOTES-v0.6.0.md](docs/RELEASE-NOTES-v0.6.0.md).
+- **v0.5.0:** `--doctor`, Privacy Mode 2.0, `--check-update` install-method detection, APK/Portage/XBPS package counts, window manager detection, `--benchmark`, and no D-Bus dependency. See [docs/RELEASE-NOTES-v0.5.0.md](docs/RELEASE-NOTES-v0.5.0.md).
+- **v0.4.0:** `.deb`, `.rpm`, Arch, and portable GNU/musl packages for x86_64 and aarch64, `--privacy`, and `--export`.
 
-- **`zfetch --doctor`:** read-only checklist (OK / WARN / INFO) for config, logo, os-release, `/proc` and `/sys` access, package databases, desktop session variables, and optional `gdctl` / `curl`.
-- **Privacy Mode 2.0:** `--privacy` now also hides MAC and IPv6 addresses, DMI serial numbers, and the username/hostname wherever they appear — in terminal output, JSON, `--export`, and `--doctor`. It is still not a guarantee of anonymity.
-- **Universal update manager:** `--check-update` reports how zfetch was installed (`.deb`, Arch package, RPM, or portable/source), detected from files only. `--update` installs only verified `.deb` updates after confirmation; other methods get safe manual commands and nothing is changed.
-- **More package managers:** Alpine APK, Gentoo Portage, and Void XBPS, read directly from their databases (no subprocesses).
-- **Window manager detection:** Hyprland, Sway, niri, and i3 via their IPC socket variables.
-- **`zfetch --benchmark`:** per-module detection time table.
-- **Smaller and lighter:** the `zbus` D-Bus dependency is gone. Displays are read from DRM/EDID in sysfs and the GNOME version from the package database: ~53% smaller binary, ~18% less peak RSS, no D-Bus connections on normal runs.
-
-## What's new in v0.4.0
-
-- **Expanded Linux packaging:** Debian/Ubuntu `.deb`, RPM-family `.rpm`, Arch Linux `.pkg.tar.zst`, and portable `.tar.gz` builds.
-- **Multi-architecture releases:** amd64/x86_64 and arm64/aarch64 where supported by the package format.
-- **Statically linked musl binaries:** Portable builds that do not depend on the host GLIBC version.
-- **Wider GLIBC compatibility:** Debian builds target **GLIBC 2.35**; RPM and GNU portable builds target **GLIBC 2.34**.
-- **Privacy Mode:** `--privacy` hides selected identity, network, and personal mount information.
-- **Safe report export:** `--export` writes terminal or JSON reports with private file permissions and refuses to overwrite existing files.
-- **Better hardware and desktop detection:** Improvements to CPU, GPU, ARM64, and desktop-environment fallbacks.
-- **Reliable builds:** 80 passing Rust unit tests, offline CLI regression checks, and automated multi-architecture packaging pipelines.
+All releases: [GitHub Releases](https://github.com/azislamayuda/zfetch/releases).
 
 ## Features
 
@@ -72,55 +54,61 @@ Hardware and desktop fields are detected on a best-effort basis. Some values req
 
 | Linux environment | Release format | Architectures | Notes |
 | --- | --- | --- | --- |
-| Debian, Ubuntu, Linux Mint, Pop!_OS, and derivatives | `.deb` | amd64, arm64 | Built on Ubuntu 22.04; GLIBC 2.35 target |
-| Rocky Linux 9, AlmaLinux 9, Fedora, and compatible RPM systems | `.rpm` | x86_64, aarch64 | Built and smoke-tested on Rocky Linux 9; GLIBC 2.34 target |
-| Arch Linux, Manjaro, EndeavourOS, and derivatives | `.pkg.tar.zst` | x86_64 | Built using Arch Linux tooling |
+| Debian, Ubuntu, Linux Mint, Pop!_OS, and derivatives | `.deb` | amd64, arm64 | Built and install-tested on Ubuntu 22.04 in CI; GLIBC 2.35 target |
+| Rocky Linux 9, AlmaLinux 9, Fedora, and compatible RPM systems | `.rpm` | x86_64, aarch64 | Built and install-tested on Rocky Linux 9 in CI; GLIBC 2.34 target |
+| Arch Linux, Manjaro, EndeavourOS, and derivatives | `.pkg.tar.zst` | x86_64 | Built and inspected with `pacman` in an Arch container; not install-tested in CI |
 | Other compatible GNU/Linux distributions | GNU `.tar.gz` | x86_64, aarch64 | Requires compatible GLIBC (target 2.34) and shared libraries |
 | Other Linux distributions, including musl-based systems | Static musl `.tar.gz` | x86_64, aarch64 | No host GLIBC requirement; depends on compatible kernel/architecture |
 
 **Important:** A portable binary is not a guarantee of compatibility with every distribution, kernel, hardware platform, or security policy. The CI matrix validates builds and selected smoke tests; not every Linux distribution has been tested individually. Users of openSUSE, Gentoo, Void, Alpine, NixOS, and other distributions can try the appropriate portable build or compile from source.
 
-### Release assets — v0.4.0
+### Release assets — v0.7.0
 
-Download from [GitHub Releases](https://github.com/azislamayuda/zfetch/releases) after the release is published.
+Download from [GitHub Releases](https://github.com/azislamayuda/zfetch/releases).
 
 | Asset | Target |
 | --- | --- |
-| `zfetch_0.4.0-1_amd64.deb` | Debian/Ubuntu x86_64 |
-| `zfetch_0.4.0-1_arm64.deb` | Debian/Ubuntu ARM64 |
-| `zfetch-0.4.0-1.el9.x86_64.rpm` | RPM-based Linux x86_64 |
-| `zfetch-0.4.0-1.el9.aarch64.rpm` | RPM-based Linux ARM64 |
-| `zfetch-0.4.0-1-x86_64.pkg.tar.zst` | Arch Linux x86_64 |
-| `zfetch-0.4.0-linux-x86_64-gnu.tar.gz` | GNU/Linux portable x86_64 |
-| `zfetch-0.4.0-linux-aarch64-gnu.tar.gz` | GNU/Linux portable ARM64 |
-| `zfetch-0.4.0-linux-x86_64-musl.tar.gz` | Static portable x86_64 |
-| `zfetch-0.4.0-linux-aarch64-musl.tar.gz` | Static portable ARM64 |
+| `zfetch_0.7.0-1_amd64.deb` | Debian/Ubuntu x86_64 |
+| `zfetch_0.7.0-1_arm64.deb` | Debian/Ubuntu ARM64 |
+| `zfetch-0.7.0-1.el9.x86_64.rpm` | RPM-based Linux x86_64 |
+| `zfetch-0.7.0-1.el9.aarch64.rpm` | RPM-based Linux ARM64 |
+| `zfetch-0.7.0-1-x86_64.pkg.tar.zst` | Arch Linux x86_64 |
+| `zfetch-0.7.0-linux-x86_64-gnu.tar.gz` | GNU/Linux portable x86_64 |
+| `zfetch-0.7.0-linux-aarch64-gnu.tar.gz` | GNU/Linux portable ARM64 |
+| `zfetch-0.7.0-linux-x86_64-musl.tar.gz` | Static portable x86_64 |
+| `zfetch-0.7.0-linux-aarch64-musl.tar.gz` | Static portable ARM64 |
 
-The release also includes `SHA256SUMS` to verify downloaded files. On systems with GNU `sha256sum`, run this in the directory containing the checksum file and downloaded package(s):
+The release also includes `SHA256SUMS` and its Sigstore signature, `SHA256SUMS.sigstore.json`. Run this in the folder that holds `SHA256SUMS` and the files you downloaded:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-This verifies matching local files against the published checksums; verify that the expected package actually reports `OK`. SHA-256 checksums alone do not replace publisher-signature verification.
+Check that each file you downloaded reports `OK`. To check that `SHA256SUMS` itself came from the release workflow, use `cosign` (not tested locally):
 
-From v0.6.0, releases also carry build provenance and a signature on `SHA256SUMS`. The exact verification commands are in [docs/CLI-v0.6.0.md](docs/CLI-v0.6.0.md#verifying-a-release); they are not confirmed until the first signed release has been published.
+```bash
+cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity https://github.com/azislamayuda/zfetch/.github/workflows/release.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+This identity is the one in the v0.7.0 signing certificate. Each package also has GitHub build provenance, which `gh attestation verify <FILE> --repo azislamayuda/zfetch` checks (not tested locally; it needs a `gh` that has the `attestation` command).
 
 ## Installation
 
 ### Debian, Ubuntu, and derivatives
 
 ```bash
-sudo apt install ./zfetch_0.4.0-1_amd64.deb
+sudo apt install ./zfetch_0.7.0-1_amd64.deb
 zfetch --version
 ```
 
-For an ARM64 system, use `zfetch_0.4.0-1_arm64.deb` instead. APT checks the available runtime dependencies before installation.
+For an ARM64 system, use `zfetch_0.7.0-1_arm64.deb` instead. APT checks the available runtime dependencies before installation.
 
 ### Fedora, Rocky Linux, and RPM-based systems
 
 ```bash
-sudo dnf install ./zfetch-0.4.0-1.el9.x86_64.rpm
+sudo dnf install ./zfetch-0.7.0-1.el9.x86_64.rpm
 zfetch --version
 ```
 
@@ -129,7 +117,7 @@ Use the `aarch64` RPM on ARM64 and your distribution's supported RPM package man
 ### Arch Linux and derivatives
 
 ```bash
-sudo pacman -U ./zfetch-0.4.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./zfetch-0.7.0-1-x86_64.pkg.tar.zst
 zfetch --version
 ```
 
@@ -140,16 +128,16 @@ A native Arch package is currently provided for x86_64 only.
 The portable build can be executed without installing a system package:
 
 ```bash
-tar -xzf zfetch-0.4.0-linux-x86_64-musl.tar.gz
-./zfetch-0.4.0-linux-x86_64-musl/zfetch --version
-./zfetch-0.4.0-linux-x86_64-musl/zfetch
+tar -xzf zfetch-0.7.0-linux-x86_64-musl.tar.gz
+./zfetch-0.7.0-linux-x86_64-musl/zfetch --version
+./zfetch-0.7.0-linux-x86_64-musl/zfetch
 ```
 
-Choose `aarch64-musl` for ARM64. The GNU portable archives can be used in the same way, but require compatible GLIBC and shared libraries. Portable archives include `zfetch`, `README.md`, and `LICENSE`.
+Choose `aarch64-musl` for ARM64. The GNU portable archives work the same way but need a compatible GLIBC and shared libraries; they extract to `zfetch-0.7.0-linux-<arch>/` (no `-gnu` suffix). Portable archives include `zfetch`, `README.md`, and `LICENSE`.
 
 ### Build from source
 
-Install a recent stable Rust toolchain (edition 2024 support) and Git:
+Building from source needs **Rust 1.95 or newer** (`rust-version` in `Cargo.toml`) and Git. The release packages above are prebuilt and need no Rust.
 
 ```bash
 git clone https://github.com/azislamayuda/zfetch.git
@@ -200,7 +188,7 @@ zfetch --compare before.json --format json   # Same, as JSON
 | `--layout compact\|classic\|detailed` | Select terminal layout |
 | `--preset minimal\|default\|full` | Select module preset |
 | `--theme <NAME>` / `--list-themes` | Apply/list ANSI themes |
-| `--hardware-details` | Request extended hardware information |
+| `--hardware-details` | Append CPU core/thread details |
 | `--logo <FILE>` / `--no-logo` | Custom ASCII logo or no logo |
 | `--logo-align top\|center\|bottom` | ASCII artwork alignment |
 | `--no-color` | Disable terminal colors |
@@ -229,7 +217,7 @@ Example JSON excerpt:
 ```json
 {
   "schema_version": 1,
-  "zfetch_version": "0.5.0",
+  "zfetch_version": "0.7.0",
   "identity": {
     "username": "hidden",
     "hostname": "hidden"
@@ -241,7 +229,13 @@ Example JSON excerpt:
 }
 ```
 
-The example is illustrative. JSON schema version 1 includes more fields, and optional hardware telemetry depends on hardware availability. For private reports, prefer `--privacy --export` rather than redirecting standard output: the built-in exporter creates a new file with `0600` permissions and refuses to overwrite an existing file or symlink. Privacy Mode redacts selected values; review reports before sharing because it is not a comprehensive anonymization guarantee.
+The example is illustrative. JSON schema version 1 includes more fields, and optional hardware telemetry depends on hardware availability. For private reports, prefer `--privacy --export` rather than redirecting standard output: the built-in exporter creates a new file with `0600` permissions and refuses to overwrite an existing file or symlink.
+
+## Privacy
+
+- A normal `zfetch` run makes no network connection. Only `--check-update` and `--update` contact GitHub, and only when you run them.
+- `--privacy` hides the username and hostname, IP and MAC addresses, DMI serial numbers, and personal mount paths in terminal output, JSON, `--export`, `--snapshot`, `--compare`, and `--doctor`.
+- **Privacy Mode is not a guarantee of anonymity.** Disk sizes, package counts, and the hardware list together can still identify a machine. Review any report before you share it.
 
 ## Automatic distro logos and customization
 
@@ -312,7 +306,7 @@ cargo build --locked --profile compact
 ./target/compact/zfetch --version
 ```
 
-The v0.7.0 development build passes **110 Rust unit tests and 4 integration tests** and the offline CLI smoke checks. Performance depends on system load, enabled modules, kernel interfaces, and configuration. Prefer paired, repeatable benchmarks when comparing against other tools.
+CI also runs `cargo deny check` and the offline smoke script `scripts/smoke-v0.3.0.py`. Performance depends on system load, enabled modules, kernel interfaces, and configuration. The v0.7.0 vs v0.6.0 measurements and their method are in [docs/RELEASE-NOTES-v0.7.0.md](docs/RELEASE-NOTES-v0.7.0.md#performance).
 
 ## Compatibility notes
 
