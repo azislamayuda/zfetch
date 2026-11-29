@@ -3,97 +3,206 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>zfetch — fast Linux system information CLI in Rust</title>
+<title>zfetch: fast Linux system information CLI in Rust</title>
 <meta name="description" content="zfetch is a fast, lightweight Linux system information CLI in Rust. Offline by default, with JSON output and native packages.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
 <style>
-:root { --bg: #fff; --fg: #000; --muted: #4d4d4d; --line: #767676; --code-bg: #000; --code-fg: #fff; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #000; --fg: #fff; --muted: #b3b3b3; --line: #8c8c8c; --code-bg: #fff; --code-fg: #000; }
+/* Palette comes from zfetch's default theme: red for the logo, cyan for section headings. */
+:root {
+  --bg: #ffffff; --ink: #000000; --muted: #4a4a4a; --rule: #767676; --panel: #f3f3f3;
+  --red: #b00000; --on-red: #ffffff; --cyan: #006d70;
+  --pad: 16px; --sec: 3rem;
 }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000000; --ink: #ffffff; --muted: #b3b3b3; --rule: #8c8c8c; --panel: #141414;
+    --red: #ff6b6b; --on-red: #000000; --cyan: #2ec4c4; }
+}
+@media (min-width: 768px) { :root { --pad: 32px; --sec: 4.5rem; } }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: break-word; }
-.wrap { max-width: 46rem; margin: 0 auto; padding: 0 16px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; overflow-wrap: break-word; }
 a { color: inherit; text-underline-offset: 0.2em; }
-a:focus-visible, summary:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
-.skip { position: absolute; left: -999px; }
-.skip:focus { left: 16px; top: 8px; display: inline-flex; align-items: center; min-height: 44px; background: var(--bg); padding: 0 12px; }
-header { padding: 3rem 0 2rem; border-bottom: 1px solid var(--line); }
-h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); line-height: 1.15; margin: 0 0 1rem; }
-h2 { font-size: 1.5rem; margin: 2.5rem 0 0.75rem; }
-h3 { font-size: 1.05rem; margin: 1.25rem 0 0.25rem; }
-.lead { font-size: 1.15rem; margin: 0 0 0.5rem; }
-.meta, .note { color: var(--muted); }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.5rem 0 0; padding: 0; list-style: none; }
-.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 2px solid var(--fg); border-radius: 6px; font-weight: 600; text-decoration: none; }
-.btn.primary { background: var(--fg); color: var(--bg); }
-code, pre { font-family: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", monospace; }
-code { font-size: 0.92em; }
-pre { background: var(--code-bg); color: var(--code-fg); padding: 12px 14px; border-radius: 6px; margin: 0.5rem 0 1rem; overflow-x: auto; }
+a:hover { text-decoration-thickness: 2px; }
+button, summary { cursor: pointer; font: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+code, pre { font-family: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, monospace; }
+code { font-size: 0.9em; }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 0 var(--pad); }
+.prose { max-width: 42rem; }
+.muted { color: var(--muted); }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 2; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; background: var(--bg); }
+.skip:focus { left: var(--pad); }
+
+/* Navigation: links stay visible without JavaScript; the Menu button only exists when JS runs. */
+.top { border-bottom: 1px solid var(--rule); }
+.top nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.brand { display: inline-flex; align-items: center; min-height: 56px; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; color: var(--red); text-decoration: none; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
+.nav-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.nav-links a:hover { text-decoration: underline; }
+.menu-btn { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 4px; background: none; color: var(--ink); }
+@media (max-width: 767px) {
+  .js .nav-links { display: none; flex-basis: 100%; flex-direction: column; padding-bottom: 0.5rem; }
+  .js .nav-links.open { display: flex; }
+}
+@media (min-width: 768px) { .menu-btn { display: none; } }
+
+/* Hero: the scene box has a fixed height, so the canvas swap never shifts the layout. */
+.hero { display: grid; gap: 1.5rem; padding-top: 2.5rem; padding-bottom: var(--sec); }
+h1 { margin: 0 0 1rem; font-size: clamp(2.25rem, 4.2vw + 1rem, 4.25rem); line-height: 1.02; letter-spacing: -0.035em; font-weight: 800; max-width: 16ch; }
+.lead { margin: 0 0 0.75rem; font-size: clamp(1.125rem, 0.6vw + 1rem, 1.3rem); max-width: 34rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.75rem 0 0; padding: 0; list-style: none; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 2px solid var(--ink); border-radius: 4px; font-weight: 700; text-decoration: none; }
+.btn:hover { text-decoration: underline; }
+.btn.primary { background: var(--red); border-color: var(--red); color: var(--on-red); }
+.scene { position: relative; height: 240px; color: var(--cyan); }
+.scene svg, .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene polygon, .scene polyline, .scene line { fill: none; stroke-width: 1.25; stroke: currentColor; vector-effect: non-scaling-stroke; }
+.scene .d { stroke: var(--red); }
+.scene.live svg { display: none; }
+@media (min-width: 768px) { .scene { height: 340px; } }
+@media (min-width: 1024px) {
+  .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; padding-top: 4rem; }
+  .scene { height: 440px; }
+}
+
+/* Section headings echo zfetch's own "SYSTEM INFO ────" heading line. */
+section.block { padding-bottom: var(--sec); }
+h2 { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.25rem; font-size: clamp(1.5rem, 1.5vw + 1rem, 2rem); line-height: 1.2; letter-spacing: -0.02em; }
+h2::after { content: ""; flex: 1; min-width: 2rem; height: 2px; background: var(--cyan); }
+h3 { margin: 0 0 0.5rem; font-size: 1.0625rem; }
+p { margin: 0 0 1rem; }
+ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+li { margin: 0.3rem 0; }
+
+pre { margin: 0; padding: 14px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; overflow-x: auto; line-height: 1.5; }
 pre.cmd { white-space: pre-wrap; word-break: break-all; }
-pre.out { font-size: clamp(0.5rem, 2.7vw, 0.9rem); line-height: 1.45; padding: 12px 10px; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
-th { white-space: nowrap; padding-right: 16px; }
-ul { padding-left: 1.25rem; }
-li { margin: 0.25rem 0; }
-details { border-bottom: 1px solid var(--line); }
-summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; }
-details p { margin: 0 0 1rem; }
-footer { margin-top: 3rem; padding: 1.5rem 0 3rem; border-top: 1px solid var(--line); font-size: 0.95rem; }
-footer ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
-footer li a { display: inline-flex; align-items: center; min-height: 44px; }
+pre + p { margin-top: 1rem; }
+.cmds { display: grid; gap: 1.5rem; margin-bottom: 1.25rem; }
+.cmd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
+.copy { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 4px; background: none; color: var(--ink); }
+.copy:active { background: var(--panel); }
+.copy-status { margin: 0; font-size: 0.95rem; color: var(--muted); }
+@media (min-width: 768px) { .cmds { grid-template-columns: 1fr 1fr; } }
+
+.features { display: grid; margin: 0 0 1rem; }
+.features div { display: grid; gap: 0.25rem; padding: 0.85rem 0; border-top: 1px solid var(--rule); }
+.features dt { font-weight: 700; }
+.features dd { margin: 0; }
+@media (min-width: 768px) { .features div { grid-template-columns: 11rem 1fr; gap: 1.5rem; } }
+
+.output-grid { display: grid; gap: 1.5rem; }
+pre.out { font-size: clamp(0.6rem, 2.6vw, 0.95rem); line-height: 1.45; padding: 14px 10px; }
+@media (min-width: 1024px) { .output-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: start; } }
+
+.distros { display: grid; gap: 1.5rem; }
+@media (min-width: 768px) { .distros { grid-template-columns: 1fr 1fr 1.4fr; } }
+
+.warn { font-weight: 700; }
+details { border-top: 1px solid var(--rule); }
+details:last-of-type { border-bottom: 1px solid var(--rule); }
+summary { display: flex; align-items: center; min-height: 48px; padding: 0.5rem 0; font-weight: 700; }
+details p { max-width: 42rem; }
+
+footer { border-top: 1px solid var(--rule); padding: 2rem 0 3rem; font-size: 0.975rem; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0; padding: 0; list-style: none; }
+.foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js"
+  },
+  "integrity": {
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js": "sha384-2o6Brc+6k9FL4RKEg+Vu8Go3AJDwxyDwy786tCvLULIju/uivk9dVjFze1elAFor",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js": "sha384-xC/gdq0/L1f2KDPCT9xBvgfu2mVvrdP+uVwZlsOW4A4XobpdhQWNE/iNWNMyAr6d"
+  }
+}
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header>
-  <div class="wrap">
-    <h1>Fast. Lightweight. Rust-powered. Built for Linux.</h1>
-    <p class="lead">zfetch is an open-source system information CLI written in Rust. It reads native Linux interfaces, prints a clean terminal view or JSON, and makes no network connection on a normal run.</p>
-    <p class="meta">v0.7.0 · Linux · x86_64 and aarch64 · MIT License</p>
-    <ul class="actions">
-      <li><a class="btn primary" href="https://github.com/azislamayuda/zfetch/releases/latest">Download v0.7.0</a></li>
-      <li><a class="btn" href="https://github.com/azislamayuda/zfetch/blob/main/README.md">Read the README</a></li>
-      <li><a class="btn" href="https://github.com/azislamayuda/zfetch">GitHub repository</a></li>
+<header class="top">
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="#top">zfetch</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" hidden>Menu</button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#install">Install</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="https://github.com/azislamayuda/zfetch">GitHub</a></li>
     </ul>
-  </div>
+  </nav>
 </header>
 
-<main id="main" class="wrap">
-  <section aria-labelledby="install">
+<main id="main">
+  <section class="hero wrap" id="top" aria-labelledby="hero-title">
+    <div>
+      <h1 id="hero-title">Fast. Lightweight. Rust-powered. Built for Linux.</h1>
+      <p class="lead">zfetch is an open-source system information CLI written in Rust. It reads native Linux interfaces, prints a clean terminal view or JSON, and makes no network connection on a normal run.</p>
+      <p class="muted">Version 0.7.0 for Linux on x86_64 and aarch64, under the MIT License.</p>
+      <ul class="actions">
+        <li><a class="btn primary" href="https://github.com/azislamayuda/zfetch/releases/latest">Download v0.7.0</a></li>
+        <li><a class="btn" href="https://github.com/azislamayuda/zfetch/blob/main/README.md">Read the README</a></li>
+      </ul>
+    </div>
+    <div class="scene" id="scene" aria-hidden="true">
+      <svg viewBox="-20 10 440 275" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <polygon points="200.0,18.6 414.8,142.6 200.0,266.6 -14.8,142.6"/>
+        <polyline points="414.8,142.6 414.8,150.0 200.0,274.0 -14.8,150.0 -14.8,142.6"/>
+        <line x1="200.0" y1="266.6" x2="200.0" y2="274.0"/>
+        <polygon class="d" points="200.0,63.2 318.1,131.4 200.0,199.6 81.9,131.4"/>
+        <polyline class="d" points="318.1,131.4 318.1,142.6 200.0,210.8 81.9,142.6 81.9,131.4"/>
+        <polygon points="200.0,72.5 221.5,84.9 173.2,112.8 151.7,100.4"/>
+        <polygon points="147.4,102.9 168.9,115.3 120.5,143.2 99.1,130.8"/>
+        <polygon points="225.8,87.4 247.3,99.8 198.9,127.7 177.4,115.3"/>
+        <polygon points="173.2,117.8 194.6,130.2 146.3,158.1 124.8,145.7"/>
+        <polygon points="251.5,102.3 273.0,114.7 224.7,142.6 203.2,130.2"/>
+        <polygon points="198.9,132.6 220.4,145.0 172.1,172.9 150.6,160.5"/>
+        <polygon points="277.3,117.1 298.8,129.5 250.5,157.4 229.0,145.0"/>
+        <polygon points="224.7,147.5 246.2,159.9 197.9,187.8 176.4,175.4"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="block wrap" aria-labelledby="install">
     <h2 id="install">Install</h2>
-    <p>Download the file for your system from <a href="https://github.com/azislamayuda/zfetch/releases/latest">GitHub Releases</a>, then run the command in the folder that holds it.</p>
-    <h3>Debian, Ubuntu and derivatives</h3>
-    <pre class="cmd"><code>sudo apt install ./zfetch_0.7.0-1_amd64.deb</code></pre>
-    <h3>Fedora, Rocky Linux and RPM-based systems</h3>
-    <pre class="cmd"><code>sudo dnf install ./zfetch-0.7.0-1.el9.x86_64.rpm</code></pre>
-    <h3>Arch Linux and derivatives</h3>
-    <pre class="cmd"><code>sudo pacman -U ./zfetch-0.7.0-1-x86_64.pkg.tar.zst</code></pre>
-    <h3>Portable static musl (other distributions)</h3>
-    <pre class="cmd"><code>tar -xzf zfetch-0.7.0-linux-x86_64-musl.tar.gz
-./zfetch-0.7.0-linux-x86_64-musl/zfetch</code></pre>
-    <p class="note">On ARM64, use <code>zfetch_0.7.0-1_arm64.deb</code>, <code>zfetch-0.7.0-1.el9.aarch64.rpm</code> or <code>zfetch-0.7.0-linux-aarch64-musl.tar.gz</code>. The Arch package is x86_64 only.</p>
+    <p class="prose">Download the file for your system from <a href="https://github.com/azislamayuda/zfetch/releases/latest">GitHub Releases</a>, then run the command in the folder that holds it.</p>
+    <div class="cmds">
+      <div><h3>Debian, Ubuntu and derivatives</h3><pre class="cmd"><code>sudo apt install ./zfetch_0.7.0-1_amd64.deb</code></pre></div>
+      <div><h3>Fedora, Rocky Linux and RPM-based systems</h3><pre class="cmd"><code>sudo dnf install ./zfetch-0.7.0-1.el9.x86_64.rpm</code></pre></div>
+      <div><h3>Arch Linux and derivatives</h3><pre class="cmd"><code>sudo pacman -U ./zfetch-0.7.0-1-x86_64.pkg.tar.zst</code></pre></div>
+      <div><h3>Portable static musl (other distributions)</h3><pre class="cmd"><code>tar -xzf zfetch-0.7.0-linux-x86_64-musl.tar.gz
+./zfetch-0.7.0-linux-x86_64-musl/zfetch</code></pre></div>
+    </div>
+    <p class="prose muted">On ARM64, use <code>zfetch_0.7.0-1_arm64.deb</code>, <code>zfetch-0.7.0-1.el9.aarch64.rpm</code> or <code>zfetch-0.7.0-linux-aarch64-musl.tar.gz</code>. The Arch package is x86_64 only.</p>
   </section>
 
-  <section aria-labelledby="features">
+  <section class="block wrap" aria-labelledby="features">
     <h2 id="features">Features</h2>
-    <table>
-      <tr><th scope="row">System</th><td>Distribution, kernel, architecture, shell, DE, session, WM, terminal, packages</td></tr>
-      <tr><th scope="row">Hardware</th><td>Host, BIOS, display, CPU, GPU, RAM, swap, disks, battery, uptime</td></tr>
-      <tr><th scope="row">Network</th><td>Local IPv4 address and interface</td></tr>
-      <tr><th scope="row">Packages</th><td>DPKG, RPM, Pacman, APK, Portage, XBPS, Flatpak, Snap, and AppImage where detectable</td></tr>
-      <tr><th scope="row">Terminal</th><td>Automatic distro ASCII logo, custom logo, ANSI colors, six themes, three layouts</td></tr>
-      <tr><th scope="row">Customization</th><td>JSONC configuration, module filtering, module presets, hardware details</td></tr>
-      <tr><th scope="row">Automation</th><td>Machine-readable JSON, private text/JSON report export</td></tr>
-      <tr><th scope="row">Maintenance</th><td>On-demand GitHub release checking; interactive <code>.deb</code> updates; <code>--doctor</code> diagnostics; <code>--benchmark</code> timings</td></tr>
-    </table>
-    <p class="note">Hardware and desktop fields are detected on a best-effort basis. Some values require support from the kernel, drivers, desktop services, or package database.</p>
+    <dl class="features">
+      <div><dt>System</dt><dd>Distribution, kernel, architecture, shell, DE, session, WM, terminal, packages</dd></div>
+      <div><dt>Hardware</dt><dd>Host, BIOS, display, CPU, GPU, RAM, swap, disks, battery, uptime</dd></div>
+      <div><dt>Network</dt><dd>Local IPv4 address and interface</dd></div>
+      <div><dt>Package counts</dt><dd>DPKG, RPM, Pacman, APK, Portage, XBPS, Flatpak, Snap, and AppImage where detectable</dd></div>
+      <div><dt>Terminal</dt><dd>Automatic distro ASCII logo, custom logo, ANSI colors, six themes, three layouts</dd></div>
+      <div><dt>Customization</dt><dd>JSONC configuration, module filtering, module presets, hardware details</dd></div>
+      <div><dt>Automation</dt><dd>Machine-readable JSON, private text/JSON report export</dd></div>
+      <div><dt>Maintenance</dt><dd>On-demand GitHub release checking; interactive <code>.deb</code> updates; <code>--doctor</code> diagnostics; <code>--benchmark</code> timings</dd></div>
+    </dl>
+    <p class="prose muted">Hardware and desktop fields are detected on a best-effort basis. Some values require support from the kernel, drivers, desktop services, or package database.</p>
   </section>
 
-  <section aria-labelledby="output">
+  <section class="block wrap" aria-labelledby="output">
     <h2 id="output">Output example</h2>
-    <p>The layout of <code>zfetch --privacy --no-color --no-logo</code> in v0.7.0. The values are examples, not a real machine. A plain <code>zfetch</code> run also shows the distro logo and colors.</p>
+    <div class="output-grid">
+      <div class="prose">
+        <p>The layout of <code>zfetch --privacy --no-color --no-logo</code> in v0.7.0. The values are examples, not a real machine.</p>
+        <p>A plain <code>zfetch</code> run also shows the distro logo and colors.</p>
+      </div>
 <pre class="out" aria-label="Example zfetch output"><code>hidden@hidden
 zfetch v0.7.0
 
@@ -120,67 +229,82 @@ Disk        20.00 GiB / 50.00 GiB (40%) - ext4 [/]
 Local IP    hidden
 Battery     85% (Discharging)
 Uptime      3h 12m</code></pre>
+    </div>
   </section>
 
-  <section aria-labelledby="why">
+  <section class="block wrap" aria-labelledby="why">
     <h2 id="why">Why zfetch</h2>
-    <ul>
-      <li>A native Rust binary: the v0.7.0 compact build is 833,360 bytes.</li>
-      <li>On the development laptop, a normal run starts no subprocess and makes no <code>connect()</code> call.</li>
-      <li><code>--snapshot</code> and <code>--compare</code> show what changed on a machine over time.</li>
-      <li><code>--format json</code> gives a stable, versioned JSON document (schema 1).</li>
-      <li>Release files come with SHA-256 checksums, a Sigstore signature and GitHub build provenance.</li>
-    </ul>
-    <p class="note">Measurements are in the <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/RELEASE-NOTES-v0.7.0.md#performance">v0.7.0 release notes</a>. Some distro logos are adapted from Fastfetch artwork; see the <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/THIRD_PARTY_LOGOS.md">logo notices</a>.</p>
+    <div class="prose">
+      <ul>
+        <li>A native Rust binary: the v0.7.0 compact build is 833,360 bytes.</li>
+        <li>On the development laptop, a normal run starts no subprocess and makes no <code>connect()</code> call.</li>
+        <li><code>--snapshot</code> and <code>--compare</code> show what changed on a machine over time.</li>
+        <li><code>--format json</code> gives a stable, versioned JSON document (schema 1).</li>
+        <li>Release files come with SHA-256 checksums, a Sigstore signature and GitHub build provenance.</li>
+      </ul>
+      <p class="muted">Measurements are in the <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/RELEASE-NOTES-v0.7.0.md#performance">v0.7.0 release notes</a>. Some distro logos are adapted from Fastfetch artwork; see the <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/THIRD_PARTY_LOGOS.md">logo notices</a>.</p>
+    </div>
   </section>
 
-  <section aria-labelledby="distros">
+  <section class="block wrap" aria-labelledby="distros">
     <h2 id="distros">Packages and supported distros</h2>
-    <h3>Tested in CI</h3>
-    <ul>
-      <li><code>.deb</code> installed on Ubuntu 22.04 (amd64, arm64)</li>
-      <li><code>.rpm</code> installed on Rocky Linux 9 (x86_64, aarch64)</li>
-      <li>GNU and static musl binaries smoke-tested on the CI runner (x86_64, aarch64)</li>
-    </ul>
-    <h3>Built and inspected in CI, not installed</h3>
-    <ul><li>Arch Linux <code>.pkg.tar.zst</code> (x86_64)</li></ul>
-    <h3>Should work, not tested</h3>
-    <ul>
-      <li>Debian, Linux Mint, Pop!_OS: same <code>.deb</code> format and GLIBC 2.35 target</li>
-      <li>AlmaLinux 9, Fedora: same <code>.rpm</code> format and GLIBC 2.34 target</li>
-      <li>Manjaro, EndeavourOS: same Arch package format</li>
-      <li>Alpine, Void, Gentoo, openSUSE, NixOS: the static musl build needs no host GLIBC</li>
-    </ul>
+    <div class="distros">
+      <div>
+        <h3>Tested in CI</h3>
+        <ul>
+          <li><code>.deb</code> installed on Ubuntu 22.04 (amd64, arm64)</li>
+          <li><code>.rpm</code> installed on Rocky Linux 9 (x86_64, aarch64)</li>
+          <li>GNU and static musl binaries smoke-tested on the CI runner (x86_64, aarch64)</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Built and inspected in CI, not installed</h3>
+        <ul><li>Arch Linux <code>.pkg.tar.zst</code> (x86_64)</li></ul>
+      </div>
+      <div>
+        <h3>Should work, not tested</h3>
+        <ul>
+          <li>Debian, Linux Mint, Pop!_OS: same <code>.deb</code> format and GLIBC 2.35 target</li>
+          <li>AlmaLinux 9, Fedora: same <code>.rpm</code> format and GLIBC 2.34 target</li>
+          <li>Manjaro, EndeavourOS: same Arch package format</li>
+          <li>Alpine, Void, Gentoo, openSUSE, NixOS: the static musl build needs no host GLIBC</li>
+        </ul>
+      </div>
+    </div>
   </section>
 
-  <section aria-labelledby="privacy">
+  <section class="block wrap" aria-labelledby="privacy">
     <h2 id="privacy">Privacy</h2>
-    <ul>
+    <ul class="prose">
       <li>A normal <code>zfetch</code> run makes no network connection. Only <code>--check-update</code> and <code>--update</code> contact GitHub, and only when you run them.</li>
       <li><code>--privacy</code> hides the username and hostname, IP and MAC addresses, DMI serial numbers, and personal mount paths in every output.</li>
-      <li><strong>Privacy Mode is not a guarantee of anonymity.</strong> Disk sizes, package counts and the hardware list together can still identify a machine. Review any report before you share it.</li>
+      <li><span class="warn">Privacy Mode is not a guarantee of anonymity.</span> Disk sizes, package counts and the hardware list together can still identify a machine. Review any report before you share it.</li>
     </ul>
   </section>
 
-  <section aria-labelledby="config">
+  <section class="block wrap" aria-labelledby="config">
     <h2 id="config">Configuration</h2>
-    <p>zfetch reads <code>~/.config/zfetch/config.jsonc</code> (or <code>$XDG_CONFIG_HOME/zfetch/config.jsonc</code>). Create and check it with:</p>
-    <pre class="cmd"><code>zfetch --init-config
+    <div class="prose">
+      <p>zfetch reads <code>~/.config/zfetch/config.jsonc</code> (or <code>$XDG_CONFIG_HOME/zfetch/config.jsonc</code>). Create and check it with:</p>
+      <pre class="cmd"><code>zfetch --init-config
 zfetch --validate-config</code></pre>
-    <p>Pick one of six themes (<code>default</code>, <code>monochrome</code>, <code>nord</code>, <code>gruvbox</code>, <code>rust</code>, <code>high-contrast</code>) and three layouts (<code>compact</code>, <code>classic</code>, <code>detailed</code>). Choose modules with <code>--only</code> or <code>--exclude</code>, and use your own ASCII logo with <code>--logo</code>.</p>
+      <p>Pick one of six themes (<code>default</code>, <code>monochrome</code>, <code>nord</code>, <code>gruvbox</code>, <code>rust</code>, <code>high-contrast</code>) and three layouts (<code>compact</code>, <code>classic</code>, <code>detailed</code>). Choose modules with <code>--only</code> or <code>--exclude</code>, and use your own ASCII logo with <code>--logo</code>.</p>
+    </div>
   </section>
 
-  <section aria-labelledby="verify">
+  <section class="block wrap" aria-labelledby="verify">
     <h2 id="verify">Verify your download</h2>
-    <p>Run this in the folder that holds <code>SHA256SUMS</code> and your downloaded files, and check that each one reports <code>OK</code>:</p>
-    <pre class="cmd"><code>sha256sum -c --ignore-missing SHA256SUMS</code></pre>
-    <p>To check the signature on <code>SHA256SUMS</code> (not tested locally):</p>
-    <pre class="cmd"><code>cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+    <div class="prose">
+      <p>Run this in the folder that holds <code>SHA256SUMS</code> and your downloaded files, and check that each one reports <code>OK</code>:</p>
+      <pre class="cmd"><code>sha256sum -c --ignore-missing SHA256SUMS</code></pre>
+      <p>To check the signature on <code>SHA256SUMS</code> (not tested locally):</p>
+      <pre class="cmd"><code>cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
   --certificate-identity https://github.com/azislamayuda/zfetch/.github/workflows/release.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com</code></pre>
+    </div>
   </section>
 
-  <section aria-labelledby="faq">
+  <section class="block wrap" aria-labelledby="faq">
     <h2 id="faq">FAQ</h2>
     <details><summary>Does zfetch need the network?</summary>
       <p>No. A normal run makes no network connection. Only <code>zfetch --check-update</code> and <code>zfetch --update</code> contact the GitHub Releases API, and only when you run them.</p></details>
@@ -197,9 +321,9 @@ zfetch --validate-config</code></pre>
 
 <footer>
   <div class="wrap">
-    <p>zfetch is distributed under the <a href="https://github.com/azislamayuda/zfetch/blob/main/LICENSE">MIT License</a>. Some embedded distribution ASCII logos are adapted from Fastfetch artwork; notices and attribution are included in <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/THIRD_PARTY_LOGOS.md">Third-Party Logo Notices</a> and the <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/licenses/fastfetch-MIT.txt">Fastfetch MIT License</a>. Distribution identities remain associated with their respective projects.</p>
+    <p class="prose">zfetch is distributed under the <a href="https://github.com/azislamayuda/zfetch/blob/main/LICENSE">MIT License</a>. Some embedded distribution ASCII logos are adapted from Fastfetch artwork; notices and attribution are included in <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/THIRD_PARTY_LOGOS.md">Third-Party Logo Notices</a> and the <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/licenses/fastfetch-MIT.txt">Fastfetch MIT License</a>. Distribution identities remain associated with their respective projects.</p>
     <p><strong>Created by <a href="https://github.com/azislamayuda">Azis Lamayuda</a></strong> · <a href="https://github.com/azislamayuda/zfetch">GitHub repository</a></p>
-    <ul>
+    <ul class="foot-links">
       <li><a href="https://github.com/azislamayuda/zfetch/releases">Releases</a></li>
       <li><a href="https://github.com/azislamayuda/zfetch/blob/main/README.md">README</a></li>
       <li><a href="https://github.com/azislamayuda/zfetch/issues">Issues</a></li>
@@ -207,5 +331,143 @@ zfetch --validate-config</code></pre>
     </ul>
   </div>
 </footer>
+
+<script>
+document.documentElement.classList.add('js');
+(() => {
+  const btn = document.querySelector('.menu-btn');
+  const links = document.getElementById('nav-links');
+  btn.hidden = false;
+  const setOpen = open => { btn.setAttribute('aria-expanded', String(open)); links.classList.toggle('open', open); };
+  btn.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  links.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && links.classList.contains('open')) { setOpen(false); btn.focus(); } });
+
+  // The clipboard API is missing on plain http and in some embedded browsers; fall back to selecting the text.
+  for (const pre of document.querySelectorAll('.cmds pre')) {
+    const row = document.createElement('div');
+    row.className = 'cmd-row';
+    row.innerHTML = '<button class="copy" type="button">Copy</button><p class="copy-status" role="status"></p>';
+    pre.after(row);
+    const [button, status] = row.children;
+    const select = () => { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); };
+    button.addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard) throw new Error('no clipboard');
+        await navigator.clipboard.writeText(pre.textContent);
+        status.textContent = 'Copied.';
+      } catch {
+        select();
+        status.textContent = 'Copy is not available here. The command is selected: press Ctrl+C.';
+      }
+    });
+  }
+})();
+</script>
+<script type="module">
+// Three.js loads after the first paint; until a frame renders, the static SVG stays in place.
+const box = document.getElementById('scene');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const small = matchMedia('(max-width: 767px)').matches;
+
+async function start() {
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  const probe = document.createElement('canvas');
+  if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) return;
+  let T;
+  try { T = await import('three'); } catch { return; }
+
+  let renderer;
+  try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch { return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.5));
+
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(32, 1, 0.1, 50);
+  camera.position.set(0, 5.4, 8.6);
+  camera.lookAt(0, 0, 0);
+
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const lineMat = new T.LineBasicMaterial();
+  const dieMat = new T.LineBasicMaterial();
+  const pinMat = new T.PointsMaterial({ size: 2, sizeAttenuation: false });
+  const paint = () => {
+    lineMat.color.set(css('--cyan'));
+    pinMat.color.set(css('--cyan'));
+    dieMat.color.set(css('--red'));
+  };
+  paint();
+
+  const geometries = [];
+  const chip = new T.Group();
+  const outline = (w, h, d, x, y, z, mat) => {
+    const solid = new T.BoxGeometry(w, h, d);
+    const g = new T.EdgesGeometry(solid);
+    solid.dispose();
+    geometries.push(g);
+    const lines = new T.LineSegments(g, mat);
+    lines.position.set(x, y, z);
+    chip.add(lines);
+  };
+  outline(4, 0.12, 4, 0, 0.06, 0, lineMat);
+  outline(2.2, 0.18, 2.2, 0, 0.21, 0, dieMat);
+  // Phones get half the core blocks and fewer pins.
+  const cols = small ? 2 : 4;
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < 2; j++) {
+      outline(1.9 / cols - 0.08, 0.04, 0.9, -0.95 + (i + 0.5) * (1.9 / cols), 0.32, -0.49 + j * 0.98, lineMat);
+    }
+  }
+  const n = small ? 10 : 16;
+  const pins = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) pins.push(-1.8 + 3.6 * i / (n - 1), -0.04, -1.8 + 3.6 * j / (n - 1));
+  const pinGeo = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pins, 3));
+  geometries.push(pinGeo);
+  chip.add(new T.Points(pinGeo, pinMat));
+  chip.rotation.y = 0.6;
+  scene.add(chip);
+
+  const size = () => {
+    const { width, height } = box.getBoundingClientRect();
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  };
+  box.append(renderer.domElement);
+  size();
+  box.classList.add('live');
+
+  let onScreen = true, shown = !document.hidden, focused = document.hasFocus(), raf = 0, last = 0;
+  const tick = t => {
+    raf = 0;
+    if (!(onScreen && shown && focused)) return;
+    chip.rotation.y += Math.min(t - last, 50) / 1000 * 0.18;
+    last = t;
+    renderer.render(scene, camera);
+    raf = requestAnimationFrame(tick);
+  };
+  const update = () => {
+    if (still || raf || !(onScreen && shown && focused)) return;
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  };
+
+  new ResizeObserver(size).observe(box);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; update(); }).observe(box);
+  document.addEventListener('visibilitychange', () => { shown = !document.hidden; update(); });
+  addEventListener('blur', () => { focused = false; });
+  addEventListener('focus', () => { focused = true; update(); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paint(); renderer.render(scene, camera); });
+  addEventListener('pagehide', e => {
+    if (e.persisted) return;
+    cancelAnimationFrame(raf);
+    geometries.forEach(g => g.dispose());
+    [lineMat, dieMat, pinMat].forEach(m => m.dispose());
+    renderer.dispose();
+  });
+  update();
+}
+start();
+</script>
 </body>
 </html>
