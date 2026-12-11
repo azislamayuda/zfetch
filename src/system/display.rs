@@ -1,4 +1,5 @@
-use std::{fs, path::Path, process::Command};
+use super::util::run_command_timeout;
+use std::{fs, path::Path, time::Duration};
 
 fn is_builtin(connector: &str) -> bool {
     connector.starts_with("eDP") || connector.starts_with("LVDS") || connector.starts_with("DSI")
@@ -101,7 +102,7 @@ fn parse_mode(line: &str) -> Option<(i32, i32, f64)> {
 }
 
 fn gdctl_fallback() -> Vec<String> {
-    let Ok(output) = Command::new("gdctl").arg("show").output() else {
+    let Some(output) = run_command_timeout("gdctl", &["show"], Duration::from_millis(800)) else {
         return Vec::new();
     };
 

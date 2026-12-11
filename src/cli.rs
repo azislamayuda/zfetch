@@ -190,6 +190,10 @@ fn parse_args<I: Iterator<Item = String>>(mut args: I) -> Result<Action, String>
                     args.next().ok_or("--config requires a file path")?,
                 ));
             }
+            "--json" => {
+                options.format = OutputFormat::Json;
+                output_options = true;
+            }
             "--format" => {
                 let value = args.next().ok_or("--format requires terminal or json")?;
                 options.format = match value.as_str() {
@@ -206,10 +210,12 @@ fn parse_args<I: Iterator<Item = String>>(mut args: I) -> Result<Action, String>
                 )?);
                 ordinary_options = true;
             }
-            "--exclude" => {
+            "--exclude" | "--skip" => {
                 options.exclude = Some(csv_modules(
-                    &args.next().ok_or("--exclude requires a list")?,
-                    "--exclude",
+                    &args
+                        .next()
+                        .ok_or_else(|| format!("{arg} requires a list"))?,
+                    &arg,
                 )?);
                 ordinary_options = true;
             }
@@ -320,8 +326,9 @@ Options:
       --logo-align <POS>  top, center or bottom
       --config <FILE>     Use custom JSONC config
       --format <FMT>      terminal (default) or json
+      --json              Shorthand for --format json
       --only <MODULES>    Detect only listed modules
-      --exclude <MODULES> Skip listed modules
+      --exclude <MODULES> Skip listed modules (alias: --skip)
       --list-modules      Show supported module names
       --preset <NAME>     minimal, default or full (module selection)
       --layout <NAME>     compact, classic (default), detailed
@@ -483,5 +490,21 @@ mod tests {
             parse(&["--validate-config", "--config", "/tmp/example"]),
             Ok(Action::ValidateConfig(Some(_)))
         ));
+    }
+
+    #[test]
+    fn json_and_skip_aliases_work() {
+        match parse(&["--json", "--skip", "disk,battery"]).unwrap() {
+            Action::Run(options) => {
+                assert_eq!(options.format, OutputFormat::Json);
+                assert_eq!(options.exclude.unwrap(), vec!["disk", "battery"]);
+            }
+            _ => panic!("expected Run"),
+        }
+        assert!(matches!(
+            parse(&["--compare", "snap.json", "--json"]),
+            Ok(Action::Compare { json: true, .. })
+        ));
+        assert!(parse(&["--only", "os", "--skip", "disk"]).is_err());
     }
 }

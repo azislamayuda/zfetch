@@ -1,5 +1,5 @@
-use super::package_db;
-use std::{env, process::Command};
+use super::{package_db, util::run_command_timeout};
+use std::{env, time::Duration};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Desktop {
@@ -58,7 +58,7 @@ fn parse_command_version(output: &str) -> Option<String> {
 }
 
 fn command_version(command: &str) -> Option<String> {
-    let output = Command::new(command).arg("--version").output().ok()?;
+    let output = run_command_timeout(command, &["--version"], Duration::from_millis(800))?;
     if !output.status.success() {
         return None;
     }

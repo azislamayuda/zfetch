@@ -1,4 +1,5 @@
-use std::{ffi::CStr, fs, net::Ipv4Addr, process::Command, ptr};
+use super::util::run_command_timeout;
+use std::{ffi::CStr, fs, net::Ipv4Addr, ptr, time::Duration};
 
 // ============================================
 // DEFAULT IPv4 ROUTE
@@ -88,6 +89,9 @@ fn is_virtual_interface(name: &str) -> bool {
         || name.starts_with("br-")
         || name.starts_with("veth")
         || name.starts_with("virbr")
+        || name.starts_with("podman")
+        || name.starts_with("cni")
+        || name.starts_with("flannel")
 }
 
 // ============================================
@@ -215,10 +219,11 @@ fn native_local_ip() -> Option<String> {
 // ============================================
 
 fn ip_command_fallback() -> Option<String> {
-    let output = Command::new("ip")
-        .args(["-o", "-4", "addr", "show", "scope", "global"])
-        .output()
-        .ok()?;
+    let output = run_command_timeout(
+        "ip",
+        &["-o", "-4", "addr", "show", "scope", "global"],
+        Duration::from_millis(800),
+    )?;
 
     if !output.status.success() {
         return None;

@@ -19,15 +19,16 @@ use std::{
 const SCHEMA: u64 = 1;
 const MAX_BYTES: u64 = 1024 * 1024;
 const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
-/// Changes every run (uptime) or is personal and network-dependent (local_ip).
-const VOLATILE: [&str; 2] = ["uptime", "local_ip"];
+/// Changes every run (uptime, load, temp) or is personal and network-dependent (local_ip).
+const VOLATILE: [&str; 4] = ["uptime", "local_ip", "load", "temp"];
 /// Fixed paths this version writes; snapshot paths outside them come from a newer zfetch.
-const KNOWN: [&str; 17] = [
+const KNOWN: [&str; 18] = [
     "identity.username",
     "identity.hostname",
     "system.os",
     "system.kernel",
     "system.arch",
+    "system.virt",
     "system.shell",
     "system.de",
     "system.session",
@@ -96,6 +97,7 @@ fn build(
         "identity": {"username": info.username, "hostname": info.hostname},
         "system": {
             "os": text(&info.os), "kernel": text(&info.kernel), "arch": text(&info.arch),
+            "virt": text(&info.virt),
             "shell": text(&info.shell), "de": text(&info.desktop),
             "session": text(&info.session), "wm": text(&info.wm),
             "terminal": text(&info.terminal), "packages": packages,
@@ -449,6 +451,7 @@ mod tests {
             os: "Ubuntu 26.04".into(),
             kernel: "7.0.0-43-generic".into(),
             arch: "x86_64".into(),
+            virt: "Bare Metal".into(),
             shell: "bash".into(),
             desktop: "GNOME".into(),
             session: "Wayland".into(),
@@ -473,6 +476,8 @@ mod tests {
                 extra: String::new(),
             }),
             uptime: "1h 2m".into(),
+            load: "0.42, 0.38, 0.31".into(),
+            temp_celsius: Some(46.5),
         }
     }
 
@@ -538,7 +543,7 @@ mod tests {
             result.changed.len() + result.added.len() + result.removed.len(),
             0
         );
-        assert_eq!(result.unchanged, 23);
+        assert_eq!(result.unchanged, 24);
     }
 
     #[test]
@@ -581,7 +586,7 @@ mod tests {
         assert!(text.contains("2134 -> 2140 (+6)"));
         assert!(text.contains("Iris Xe -> not detected"));
         assert!(text.contains("removed  system.packages.flatpak"));
-        assert!(text.contains("6 differences, 17 fields unchanged, 0 skipped."));
+        assert!(text.contains("6 differences, 18 fields unchanged, 0 skipped."));
         assert!(text.contains("1 fields from a newer zfetch were not compared."));
         assert!(!text.contains('\x1b'));
 

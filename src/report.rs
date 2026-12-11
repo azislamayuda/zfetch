@@ -102,6 +102,7 @@ pub fn protect_info(info: &mut SystemInfo) -> Sensitive {
         &mut info.os,
         &mut info.kernel,
         &mut info.arch,
+        &mut info.virt,
         &mut info.shell,
         &mut info.desktop,
         &mut info.session,
@@ -212,6 +213,7 @@ mod tests {
             os: "Ubuntu".into(),
             kernel: "7.0".into(),
             arch: "x86_64".into(),
+            virt: "Bare Metal".into(),
             shell: "bash".into(),
             desktop: "GNOME".into(),
             session: "Wayland".into(),
@@ -249,6 +251,8 @@ mod tests {
                 state: Some("Discharging".into()),
                 extra: String::new(),
             }),
+            temp_celsius: Some(46.5),
+            load: "0.42, 0.38, 0.31".into(),
             uptime: "1h".into(),
         }
     }

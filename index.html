@@ -175,9 +175,9 @@ footer { border-top: 1px solid var(--rule); padding: 2rem 0 5.5rem; font-size: 0
     <div>
       <h1 id="hero-title">Fast. Lightweight. Rust-powered. Built for Linux.</h1>
       <p class="lead">zfetch is an open-source system information CLI written in Rust. It reads native Linux interfaces, prints a clean terminal view or JSON, and makes no network connection on a normal run.</p>
-      <p class="muted">Version 0.7.0 for Linux on x86_64 and aarch64, under the MIT License.</p>
+      <p class="muted">Version 0.8.0 for Linux on x86_64 and aarch64, under the MIT License.</p>
       <ul class="actions">
-        <li><a class="btn primary" href="https://github.com/azislamayuda/zfetch/releases/latest">Download v0.7.0</a></li>
+        <li><a class="btn primary" href="https://github.com/azislamayuda/zfetch/releases/latest">Download v0.8.0</a></li>
         <li><a class="btn" href="https://github.com/azislamayuda/zfetch/blob/main/README.md">Read the README</a></li>
       </ul>
     </div>
@@ -204,20 +204,20 @@ footer { border-top: 1px solid var(--rule); padding: 2rem 0 5.5rem; font-size: 0
     <h2 id="install">Install</h2>
     <p class="prose">Download the file for your system from <a href="https://github.com/azislamayuda/zfetch/releases/latest">GitHub Releases</a>, then run the command in the folder that holds it.</p>
     <div class="cmds">
-      <div><h3>Debian, Ubuntu and derivatives</h3><pre class="cmd"><code>sudo apt install ./zfetch_0.7.0-1_amd64.deb</code></pre></div>
-      <div><h3>Fedora, Rocky Linux and RPM-based systems</h3><pre class="cmd"><code>sudo dnf install ./zfetch-0.7.0-1.el9.x86_64.rpm</code></pre></div>
-      <div><h3>Arch Linux and derivatives</h3><pre class="cmd"><code>sudo pacman -U ./zfetch-0.7.0-1-x86_64.pkg.tar.zst</code></pre></div>
-      <div><h3>Portable static musl (other distributions)</h3><pre class="cmd"><code>tar -xzf zfetch-0.7.0-linux-x86_64-musl.tar.gz
-./zfetch-0.7.0-linux-x86_64-musl/zfetch</code></pre></div>
+      <div><h3>Debian, Ubuntu and derivatives</h3><pre class="cmd"><code>sudo apt install ./zfetch_0.8.0-1_amd64.deb</code></pre></div>
+      <div><h3>Fedora, Rocky Linux and RPM-based systems</h3><pre class="cmd"><code>sudo dnf install ./zfetch-0.8.0-1.el9.x86_64.rpm</code></pre></div>
+      <div><h3>Arch Linux and derivatives</h3><pre class="cmd"><code>sudo pacman -U ./zfetch-0.8.0-1-x86_64.pkg.tar.zst</code></pre></div>
+      <div><h3>Portable static musl (other distributions)</h3><pre class="cmd"><code>tar -xzf zfetch-0.8.0-linux-x86_64-musl.tar.gz
+./zfetch-0.8.0-linux-x86_64-musl/zfetch</code></pre></div>
     </div>
-    <p class="prose muted">On ARM64, use <code>zfetch_0.7.0-1_arm64.deb</code>, <code>zfetch-0.7.0-1.el9.aarch64.rpm</code> or <code>zfetch-0.7.0-linux-aarch64-musl.tar.gz</code>. The Arch package is x86_64 only.</p>
+    <p class="prose muted">On ARM64, use <code>zfetch_0.8.0-1_arm64.deb</code>, <code>zfetch-0.8.0-1.el9.aarch64.rpm</code> or <code>zfetch-0.8.0-linux-aarch64-musl.tar.gz</code>. The Arch package is x86_64 only.</p>
   </section>
 
   <section class="block wrap" aria-labelledby="features">
     <h2 id="features">Features</h2>
     <dl class="features">
-      <div><dt>System</dt><dd>Distribution, kernel, architecture, shell, DE, session, WM, terminal, packages</dd></div>
-      <div><dt>Hardware</dt><dd>Host, BIOS, display, CPU, GPU, RAM, swap, disks, battery, uptime</dd></div>
+      <div><dt>System</dt><dd>Distribution, kernel, architecture, virtualization/container, shell, DE, session, WM, terminal, packages</dd></div>
+      <div><dt>Hardware</dt><dd>Host, BIOS, display, CPU, GPU, RAM, swap, disks, battery, temperature, load average, uptime</dd></div>
       <div><dt>Network</dt><dd>Local IPv4 address and interface</dd></div>
       <div><dt>Package counts</dt><dd>DPKG, RPM, Pacman, APK, Portage, XBPS, Flatpak, Snap, and AppImage where detectable</dd></div>
       <div><dt>Terminal</dt><dd>Automatic distro ASCII logo, custom logo, ANSI colors, six themes, three layouts</dd></div>
@@ -232,16 +232,17 @@ footer { border-top: 1px solid var(--rule); padding: 2rem 0 5.5rem; font-size: 0
     <h2 id="output">Output example</h2>
     <div class="output-grid">
       <div class="prose">
-        <p>The layout of <code>zfetch --privacy --no-color --no-logo</code> in v0.7.0. The values are examples, not a real machine.</p>
+        <p>The layout of <code>zfetch --privacy --no-color --no-logo</code> in v0.8.0. The values are examples, not a real machine.</p>
         <p>A plain <code>zfetch</code> run also shows the distro logo and colors.</p>
       </div>
 <pre class="out" aria-label="Example zfetch output"><code>hidden@hidden
-zfetch v0.7.0
+zfetch v0.8.0
 
 SYSTEM INFO ──────────────────────
 OS          Example Linux 1.0
 Kernel      6.8.0-generic
 Arch        x86_64
+Virt        Bare Metal
 Shell       bash 5.2
 DE          GNOME 46
 Session     Wayland
@@ -260,6 +261,8 @@ Swap        0.00 GiB / 4.00 GiB (0%)
 Disk        20.00 GiB / 50.00 GiB (40%) - ext4 [/]
 Local IP    hidden
 Battery     85% (Discharging)
+Temp        46.5°C
+Load        0.42, 0.38, 0.31
 Uptime      3h 12m</code></pre>
     </div>
   </section>
@@ -271,7 +274,7 @@ Uptime      3h 12m</code></pre>
         <li>A native Rust binary: the v0.7.0 compact build is 833,360 bytes.</li>
         <li>On the development laptop, a normal run starts no subprocess and makes no <code>connect()</code> call.</li>
         <li><code>--snapshot</code> and <code>--compare</code> show what changed on a machine over time.</li>
-        <li><code>--format json</code> gives a stable, versioned JSON document (schema 1).</li>
+        <li><code>--json</code> (or <code>--format json</code>) gives a stable, versioned JSON document (schema 1).</li>
         <li>Release files come with SHA-256 checksums, a Sigstore signature and GitHub build provenance.</li>
       </ul>
       <p class="muted">Measurements are in the <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/RELEASE-NOTES-v0.7.0.md#performance">v0.7.0 release notes</a>. Some distro logos are adapted from Fastfetch artwork; see the <a href="https://github.com/azislamayuda/zfetch/blob/main/docs/THIRD_PARTY_LOGOS.md">logo notices</a>.</p>

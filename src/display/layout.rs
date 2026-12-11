@@ -55,6 +55,7 @@ fn add_system(lines: &mut Vec<Line>, info: &SystemInfo, config: &Config) {
             "os" => ("OS", info.os.clone()),
             "kernel" => ("Kernel", info.kernel.clone()),
             "arch" => ("Arch", info.arch.clone()),
+            "virt" => ("Virt", info.virt.clone()),
             "shell" => ("Shell", info.shell.clone()),
             "de" => ("DE", info.desktop.clone()),
             "session" => ("Session", info.session.clone()),
@@ -123,6 +124,23 @@ fn add_hardware(lines: &mut Vec<Line>, info: &SystemInfo, config: &Config) {
                 }
             }
 
+            "temp" => {
+                if let Some(celsius) = info.temp_celsius {
+                    let severity = if celsius >= 85.0 {
+                        Some(95)
+                    } else if celsius >= 70.0 {
+                        Some(80)
+                    } else {
+                        Some(40)
+                    };
+                    lines.push(item(
+                        "Temp",
+                        crate::system::temp::format_celsius(celsius),
+                        severity,
+                    ));
+                }
+            }
+
             _ => {
                 let (label, value) = match key.as_str() {
                     "host" => ("Host", info.host.clone()),
@@ -130,6 +148,7 @@ fn add_hardware(lines: &mut Vec<Line>, info: &SystemInfo, config: &Config) {
                     "cpu" => ("CPU", info.cpu.clone()),
                     "gpu" => ("GPU", compact_gpu(&info.gpu)),
                     "local_ip" => ("Local IP", info.local_ip.clone()),
+                    "load" => ("Load", info.load.clone()),
                     "uptime" => ("Uptime", info.uptime.clone()),
                     _ => continue,
                 };

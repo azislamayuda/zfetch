@@ -12,6 +12,7 @@ pub fn json_document(info: &SystemInfo, config: &Config) -> Value {
         ("os", &info.os),
         ("kernel", &info.kernel),
         ("arch", &info.arch),
+        ("virt", &info.virt),
         ("shell", &info.shell),
         ("de", &info.desktop),
         ("session", &info.session),
@@ -32,6 +33,7 @@ pub fn json_document(info: &SystemInfo, config: &Config) -> Value {
         ("memory", info.memory_text(false)),
         ("swap", info.swap_text(true)),
         ("local_ip", info.local_ip.clone()),
+        ("load", info.load.clone()),
         ("uptime", info.uptime.clone()),
     ] {
         if on(key) {
@@ -58,6 +60,10 @@ pub fn json_document(info: &SystemInfo, config: &Config) -> Value {
     if on("battery") {
         let battery = info.battery.as_ref().map(|b| b.formatted(true));
         hardware.insert("battery".into(), json!(battery));
+    }
+    if on("temp") {
+        let temp = info.temp_celsius.map(crate::system::temp::format_celsius);
+        hardware.insert("temp".into(), json!(temp));
     }
     json!({
         "schema_version": 1,

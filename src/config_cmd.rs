@@ -78,8 +78,8 @@ const DEFAULT_JSONC: &str = r#"{
   "theme": {"color": true, "logo_color": "red", "heading_color": "cyan", "label_color": "white", "value_color": "gray"},
   "display": {"show_efi": false, "show_percentage": true},
   "modules": {
-    "system": ["os", "kernel", "arch", "shell", "de", "session", "wm", "terminal", "packages"],
-    "hardware": ["host", "bios", "display", "cpu", "gpu", "memory", "swap", "disk", "local_ip", "battery", "uptime"]
+    "system": ["os", "kernel", "arch", "virt", "shell", "de", "session", "wm", "terminal", "packages"],
+    "hardware": ["host", "bios", "display", "cpu", "gpu", "memory", "swap", "disk", "local_ip", "battery", "temp", "load", "uptime"]
   }
 }
 "#;

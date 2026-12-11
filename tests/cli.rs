@@ -129,3 +129,31 @@ fn snapshot_then_compare_reports_no_differences() {
     assert!(String::from_utf8_lossy(&rejected.stderr).contains("not a snapshot"));
     fs::remove_dir_all(home.parent().unwrap()).unwrap();
 }
+
+#[test]
+fn json_shorthand_skip_and_new_modules_work() {
+    let home = workspace("v080");
+    let out = zfetch(&home, &["--json", "--only", "virt,load,temp"]);
+    assert!(out.status.success(), "{out:?}");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!text.contains('\x1b'), "ANSI leaked into --json output");
+    let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(doc["schema_version"], 1);
+    assert_eq!(doc["zfetch_version"], env!("CARGO_PKG_VERSION"));
+    assert!(doc["system"]["virt"].is_string());
+    assert!(doc["hardware"]["load"].is_string());
+    assert!(doc["hardware"].get("temp").is_some());
+
+    let skipped = zfetch(
+        &home,
+        &["--json", "--skip", "disk,battery,local_ip,packages"],
+    );
+    assert!(skipped.status.success(), "{skipped:?}");
+    let doc: serde_json::Value =
+        serde_json::from_str(&String::from_utf8_lossy(&skipped.stdout)).unwrap();
+    assert!(doc["hardware"].get("disk").is_none());
+    assert!(doc["hardware"].get("battery").is_none());
+    assert!(doc["hardware"].get("local_ip").is_none());
+    assert!(doc["system"].get("packages").is_none());
+    fs::remove_dir_all(home.parent().unwrap()).unwrap();
+}

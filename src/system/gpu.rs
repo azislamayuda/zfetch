@@ -1,4 +1,5 @@
-use std::{fs, path::Path, process::Command};
+use super::util::run_command_timeout;
+use std::{fs, path::Path, time::Duration};
 
 fn vendor_name(id: &str) -> Option<&'static str> {
     match id.trim() {
@@ -55,7 +56,7 @@ fn native_pci_gpu() -> Option<String> {
 }
 
 fn lspci_gpu() -> Option<String> {
-    let output = Command::new("lspci").arg("-nn").output().ok()?;
+    let output = run_command_timeout("lspci", &["-nn"], Duration::from_millis(800))?;
     if !output.status.success() {
         return None;
     }
@@ -80,9 +81,14 @@ fn drm_driver_name(raw: &str) -> Option<&'static str> {
         "msm" => Some("Qualcomm Adreno GPU"),
         "etnaviv" => Some("Vivante GPU"),
         "lima" => Some("Arm Mali (Lima) GPU"),
-        "nouveau" => Some("NVIDIA GPU"),
+        "nouveau" | "nvidia" => Some("NVIDIA GPU"),
         "amdgpu" => Some("AMD GPU"),
         "i915" | "xe" => Some("Intel GPU"),
+        "virtio_gpu" | "virtio-pci" => Some("VirtIO GPU"),
+        "vmwgfx" => Some("VMware SVGA GPU"),
+        "qxl" => Some("QXL Virtual GPU"),
+        "bochs-drm" | "bochs" => Some("Bochs Virtual GPU"),
+        "simpledrm" => Some("SimpleDRM Framebuffer"),
         _ => None,
     }
 }

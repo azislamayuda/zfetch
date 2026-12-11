@@ -1,11 +1,12 @@
 //! Cross-distro package detection for zfetch.
 //! Native filesystem/database reads are preferred; RPM uses the installed rpm tool
 //! because direct rpmdb parsing depends on the database backend and version.
+use super::util::run_command_timeout;
 use std::{
     env, fs,
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    time::Duration,
 };
 
 fn directories(path: &Path) -> Vec<PathBuf> {
@@ -178,12 +179,11 @@ fn count_rpm() -> Option<usize> {
     if !rpm_database_present() {
         return None;
     }
-    let output = Command::new("rpm")
-        .args(["-qa", "--qf", "%{NAME}\\n"])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
+    let output = run_command_timeout(
+        "rpm",
+        &["-qa", "--qf", "%{NAME}\\n"],
+        Duration::from_millis(1500),
+    )?;
     if !output.status.success() {
         return None;
     }

@@ -1,6 +1,6 @@
-use super::package_db;
+use super::{package_db, util::run_command_timeout};
 
-use std::{env, fs, process::Command};
+use std::{env, fs, time::Duration};
 
 // ============================================
 // TERMINAL IDENTIFICATION
@@ -95,7 +95,7 @@ fn detect_parent() -> Option<&'static str> {
 // ============================================
 
 fn ptyxis_command_version() -> Option<String> {
-    let output = Command::new("ptyxis").arg("--version").output().ok()?;
+    let output = run_command_timeout("ptyxis", &["--version"], Duration::from_millis(800))?;
 
     if !output.status.success() {
         return None;

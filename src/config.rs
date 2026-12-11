@@ -108,12 +108,12 @@ pub struct ModulesConfig {
 
 /// The single list of module names; order is the default display order.
 pub const SYSTEM_MODULES: &[&str] = &[
-    "os", "kernel", "arch", "shell", "de", "session", "wm", "terminal", "packages",
+    "os", "kernel", "arch", "virt", "shell", "de", "session", "wm", "terminal", "packages",
 ];
 
 pub const HARDWARE_MODULES: &[&str] = &[
     "host", "bios", "display", "cpu", "gpu", "memory", "swap", "disk", "local_ip", "battery",
-    "uptime",
+    "temp", "load", "uptime",
 ];
 
 impl Default for ModulesConfig {

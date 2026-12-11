@@ -6,6 +6,7 @@ pub mod disk;
 pub mod display;
 pub mod gpu;
 pub mod host;
+pub mod load;
 pub mod memory;
 pub mod network;
 pub mod os;
@@ -13,9 +14,11 @@ pub mod packages;
 pub mod session;
 pub mod shell;
 pub mod swap;
+pub mod temp;
 pub mod terminal;
 pub mod uptime;
 pub mod util;
+pub mod virt;
 pub mod wm;
 
 // Internal helper
@@ -43,6 +46,7 @@ pub struct SystemInfo {
     pub os: String,
     pub kernel: String,
     pub arch: String,
+    pub virt: String,
 
     pub shell: String,
     pub desktop: String,
@@ -63,6 +67,8 @@ pub struct SystemInfo {
 
     pub local_ip: String,
     pub battery: Option<battery::Battery>,
+    pub temp_celsius: Option<f64>,
+    pub load: String,
     pub uptime: String,
 }
 
@@ -132,7 +138,7 @@ fn detect_if<T: Default>(active: bool, name: &'static str, operation: impl FnOnc
 
 fn join_or_default<T: Default>(task: Option<thread::ScopedJoinHandle<'_, T>>) -> T {
     match task {
-        Some(handle) => handle.join().expect("System detection thread panicked"),
+        Some(handle) => handle.join().unwrap_or_default(),
         None => T::default(),
     }
 }
@@ -170,12 +176,22 @@ pub fn collect(config: &Config, hardware_details: bool) -> SystemInfo {
         // ------------------------------------
 
         let username = profile("username", || {
-            env::var("USER").unwrap_or_else(|_| "Unknown".into())
+            env::var("USER")
+                .or_else(|_| env::var("LOGNAME"))
+                .ok()
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| "Unknown".into())
         });
 
         let hostname = profile("hostname", || {
             fs::read_to_string("/proc/sys/kernel/hostname")
-                .map_or_else(|_| "Unknown".into(), |value| value.trim().to_string())
+                .or_else(|_| fs::read_to_string("/etc/hostname"))
+                .ok()
+                .or_else(|| env::var("HOSTNAME").ok())
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| "Unknown".into())
         });
 
         // ------------------------------------
@@ -191,6 +207,8 @@ pub fn collect(config: &Config, hardware_details: bool) -> SystemInfo {
         } else {
             String::new()
         };
+
+        let virt = detect_if(enabled("virt"), "virt", virt::environment);
 
         let shell = detect_if(enabled("shell"), "shell", shell::name);
 
@@ -224,6 +242,10 @@ pub fn collect(config: &Config, hardware_details: bool) -> SystemInfo {
 
         let local_ip = detect_if(enabled("local_ip"), "network", network::local_ip);
 
+        let temp_celsius = detect_if(enabled("temp"), "temp", temp::cpu_celsius);
+
+        let load = detect_if(enabled("load"), "load", load::average);
+
         let uptime = detect_if(enabled("uptime"), "uptime", uptime::formatted);
 
         // ------------------------------------
@@ -246,6 +268,7 @@ pub fn collect(config: &Config, hardware_details: bool) -> SystemInfo {
             os,
             kernel,
             arch,
+            virt,
 
             shell,
             desktop,
@@ -266,6 +289,8 @@ pub fn collect(config: &Config, hardware_details: bool) -> SystemInfo {
 
             local_ip,
             battery,
+            temp_celsius,
+            load,
             uptime,
         }
     })
