@@ -19,6 +19,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     container:
       image: rockylinux:9
+      env:
+        PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +34,7 @@ jobs:
     steps:
       - name: Install Rocky Linux build tools
         run: |
-          dnf install -y ca-certificates git gcc gcc-c++ make rpm-build rpm \
+          dnf install -y --nobest ca-certificates git gcc gcc-c++ make rpm-build \
             binutils file tar gzip findutils python3
           update-ca-trust
 
