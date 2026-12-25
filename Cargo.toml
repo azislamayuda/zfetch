@@ -1,7 +1,7 @@
 
 [package]
 name = "zfetch"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2024"
 # if-let guards (src/cli.rs) need 1.95; json5 alone needs 1.88.
 rust-version = "1.95"

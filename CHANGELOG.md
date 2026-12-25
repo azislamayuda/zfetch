@@ -5,6 +5,14 @@ All notable changes to `zfetch` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - Unreleased
+
+### Changed
+- Updated dependencies: `json5` 1.3.8, `libc` 0.2.192, `memchr` 2.8.4. No changes to features or output.
+- `rust-version` stays `1.95`; JSON output schema is unchanged.
+- Updated `packaging/arch/PKGBUILD` to `pkgver=0.8.1`.
+- Full notes: `docs/RELEASE-NOTES-v0.8.1.md`.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added

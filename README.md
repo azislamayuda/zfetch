@@ -68,21 +68,21 @@ Hardware and desktop fields are detected on a best-effort basis. Some values req
 
 **Important:** A portable binary is not a guarantee of compatibility with every distribution, kernel, hardware platform, or security policy. The CI matrix validates builds and selected smoke tests; not every Linux distribution has been tested individually. Users of openSUSE, Gentoo, Void, Alpine, NixOS, and other distributions can try the appropriate portable build or compile from source.
 
-### Release assets — v0.8.0
+### Release assets — v0.8.1
 
 Download from [GitHub Releases](https://github.com/azislamayuda/zfetch/releases).
 
 | Asset | Target |
 | --- | --- |
-| `zfetch_0.8.0-1_amd64.deb` | Debian/Ubuntu x86_64 |
-| `zfetch_0.8.0-1_arm64.deb` | Debian/Ubuntu ARM64 |
-| `zfetch-0.8.0-1.el9.x86_64.rpm` | RPM-based Linux x86_64 |
-| `zfetch-0.8.0-1.el9.aarch64.rpm` | RPM-based Linux ARM64 |
-| `zfetch-0.8.0-1-x86_64.pkg.tar.zst` | Arch Linux x86_64 |
-| `zfetch-0.8.0-linux-x86_64-gnu.tar.gz` | GNU/Linux portable x86_64 |
-| `zfetch-0.8.0-linux-aarch64-gnu.tar.gz` | GNU/Linux portable ARM64 |
-| `zfetch-0.8.0-linux-x86_64-musl.tar.gz` | Static portable x86_64 |
-| `zfetch-0.8.0-linux-aarch64-musl.tar.gz` | Static portable ARM64 |
+| `zfetch_0.8.1-1_amd64.deb` | Debian/Ubuntu x86_64 |
+| `zfetch_0.8.1-1_arm64.deb` | Debian/Ubuntu ARM64 |
+| `zfetch-0.8.1-1.el9.x86_64.rpm` | RPM-based Linux x86_64 |
+| `zfetch-0.8.1-1.el9.aarch64.rpm` | RPM-based Linux ARM64 |
+| `zfetch-0.8.1-1-x86_64.pkg.tar.zst` | Arch Linux x86_64 |
+| `zfetch-0.8.1-linux-x86_64-gnu.tar.gz` | GNU/Linux portable x86_64 |
+| `zfetch-0.8.1-linux-aarch64-gnu.tar.gz` | GNU/Linux portable ARM64 |
+| `zfetch-0.8.1-linux-x86_64-musl.tar.gz` | Static portable x86_64 |
+| `zfetch-0.8.1-linux-aarch64-musl.tar.gz` | Static portable ARM64 |
 
 The release also includes `SHA256SUMS` and its Sigstore signature, `SHA256SUMS.sigstore.json`. Run this in the folder that holds `SHA256SUMS` and the files you downloaded:
 
@@ -105,16 +105,16 @@ This identity is the one in the v0.7.0 signing certificate. Each package also ha
 ### Debian, Ubuntu, and derivatives
 
 ```bash
-sudo apt install ./zfetch_0.8.0-1_amd64.deb
+sudo apt install ./zfetch_0.8.1-1_amd64.deb
 zfetch --version
 ```
 
-For an ARM64 system, use `zfetch_0.8.0-1_arm64.deb` instead. APT checks the available runtime dependencies before installation.
+For an ARM64 system, use `zfetch_0.8.1-1_arm64.deb` instead. APT checks the available runtime dependencies before installation.
 
 ### Fedora, Rocky Linux, and RPM-based systems
 
 ```bash
-sudo dnf install ./zfetch-0.8.0-1.el9.x86_64.rpm
+sudo dnf install ./zfetch-0.8.1-1.el9.x86_64.rpm
 zfetch --version
 ```
 
@@ -123,7 +123,7 @@ Use the `aarch64` RPM on ARM64 and your distribution's supported RPM package man
 ### Arch Linux and derivatives
 
 ```bash
-sudo pacman -U ./zfetch-0.8.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./zfetch-0.8.1-1-x86_64.pkg.tar.zst
 zfetch --version
 ```
 
@@ -134,12 +134,12 @@ A native Arch package is currently provided for x86_64 only.
 The portable build can be executed without installing a system package:
 
 ```bash
-tar -xzf zfetch-0.8.0-linux-x86_64-musl.tar.gz
-./zfetch-0.8.0-linux-x86_64-musl/zfetch --version
-./zfetch-0.8.0-linux-x86_64-musl/zfetch
+tar -xzf zfetch-0.8.1-linux-x86_64-musl.tar.gz
+./zfetch-0.8.1-linux-x86_64-musl/zfetch --version
+./zfetch-0.8.1-linux-x86_64-musl/zfetch
 ```
 
-Choose `aarch64-musl` for ARM64. The GNU portable archives work the same way but need a compatible GLIBC and shared libraries; they extract to `zfetch-0.8.0-linux-<arch>/` (no `-gnu` suffix). Portable archives include `zfetch`, `README.md`, and `LICENSE`.
+Choose `aarch64-musl` for ARM64. The GNU portable archives work the same way but need a compatible GLIBC and shared libraries; they extract to `zfetch-0.8.1-linux-<arch>/` (no `-gnu` suffix). Portable archives include `zfetch`, `README.md`, and `LICENSE`.
 
 ### Build from source
 
@@ -223,7 +223,7 @@ Example JSON excerpt:
 ```json
 {
   "schema_version": 1,
-  "zfetch_version": "0.8.0",
+  "zfetch_version": "0.8.1",
   "identity": {
     "username": "hidden",
     "hostname": "hidden"
