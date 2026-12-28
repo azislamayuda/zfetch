@@ -154,9 +154,15 @@ pub fn checks(explicit_config: Option<&Path>) -> Vec<Check> {
 
 pub fn run(privacy: bool, explicit_config: Option<&Path>) {
     let sensitive = privacy.then(|| {
-        let user = env::var("USER").unwrap_or_default();
-        let host = fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
-        Sensitive::new(&user, host.trim(), "")
+        let user = env::var("USER")
+            .or_else(|_| env::var("LOGNAME"))
+            .unwrap_or_default();
+        let host = fs::read_to_string("/proc/sys/kernel/hostname")
+            .or_else(|_| fs::read_to_string("/etc/hostname"))
+            .ok()
+            .or_else(|| env::var("HOSTNAME").ok())
+            .unwrap_or_default();
+        Sensitive::new(user.trim(), host.trim(), "")
     });
     let home = env::var("HOME").ok().filter(|home| home.len() > 1);
     println!("zfetch doctor (read-only)");

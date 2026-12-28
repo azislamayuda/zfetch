@@ -198,8 +198,20 @@ fn count_rpm() -> Option<usize> {
 
 // Alpine: one "P:<name>" line per installed package record.
 fn count_apk_at(path: &Path) -> Option<usize> {
-    let text = fs::read_to_string(path).ok()?;
-    Some(text.lines().filter(|line| line.starts_with("P:")).count())
+    let file = fs::File::open(path).ok()?;
+    let mut reader = BufReader::new(file);
+    let mut line = String::new();
+    let mut count = 0;
+    loop {
+        line.clear();
+        if reader.read_line(&mut line).ok()? == 0 {
+            break;
+        }
+        if line.starts_with("P:") {
+            count += 1;
+        }
+    }
+    Some(count)
 }
 
 // Gentoo Portage: /var/db/pkg/<category>/<package-version>/.
@@ -219,12 +231,20 @@ fn count_xbps_at(path: &Path) -> Option<usize> {
         let name = name.to_string_lossy();
         name.starts_with("pkgdb-") && name.ends_with(".plist")
     })?;
-    let text = fs::read_to_string(pkgdb.path()).ok()?;
-    Some(
-        text.lines()
-            .filter(|line| line.trim() == "<string>installed</string>")
-            .count(),
-    )
+    let file = fs::File::open(pkgdb.path()).ok()?;
+    let mut reader = BufReader::new(file);
+    let mut line = String::new();
+    let mut count = 0;
+    loop {
+        line.clear();
+        if reader.read_line(&mut line).ok()? == 0 {
+            break;
+        }
+        if line.trim() == "<string>installed</string>" {
+            count += 1;
+        }
+    }
+    Some(count)
 }
 
 pub fn summary() -> String {

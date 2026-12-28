@@ -29,7 +29,7 @@ use crate::config::Config;
 use std::{
     env, fs,
     sync::{
-        Mutex,
+        Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -92,10 +92,14 @@ impl SystemInfo {
 // ============================================
 
 static BENCHMARK: AtomicBool = AtomicBool::new(false);
+static PROFILE_ENV: OnceLock<bool> = OnceLock::new();
 static TIMINGS: Mutex<Vec<(&'static str, f64)>> = Mutex::new(Vec::new());
 
 /// Record per-module timings for `--benchmark` instead of printing them.
 pub fn start_benchmark() {
+    if let Ok(mut timings) = TIMINGS.lock() {
+        timings.clear();
+    }
     BENCHMARK.store(true, Ordering::Relaxed);
 }
 
@@ -105,7 +109,8 @@ pub fn benchmark_timings() -> Vec<(&'static str, f64)> {
 
 fn profile<T>(name: &'static str, operation: impl FnOnce() -> T) -> T {
     let benchmark = BENCHMARK.load(Ordering::Relaxed);
-    if !benchmark && env::var_os("ZFETCH_PROFILE").is_none() {
+    let profile_env = *PROFILE_ENV.get_or_init(|| env::var_os("ZFETCH_PROFILE").is_some());
+    if !benchmark && !profile_env {
         return operation();
     }
 
@@ -208,7 +213,14 @@ pub fn collect(config: &Config, hardware_details: bool) -> SystemInfo {
             String::new()
         };
 
-        let virt = detect_if(enabled("virt"), "virt", virt::environment);
+        // One /proc/cpuinfo read serves both virt and cpu.
+        let cpuinfo = (enabled("cpu") || enabled("virt"))
+            .then(|| fs::read_to_string("/proc/cpuinfo").ok())
+            .flatten();
+
+        let virt = detect_if(enabled("virt"), "virt", || {
+            virt::environment(cpuinfo.as_deref())
+        });
 
         let shell = detect_if(enabled("shell"), "shell", shell::name);
 
@@ -224,7 +236,9 @@ pub fn collect(config: &Config, hardware_details: bool) -> SystemInfo {
 
         let bios = detect_if(enabled("bios"), "bios", bios::info);
 
-        let cpu = detect_if(enabled("cpu"), "cpu", || cpu::name(hardware_details));
+        let cpu = detect_if(enabled("cpu"), "cpu", || {
+            cpu::name(cpuinfo.as_deref(), hardware_details)
+        });
 
         let gpu = detect_if(enabled("gpu"), "gpu", gpu::name);
 

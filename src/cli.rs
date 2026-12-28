@@ -186,9 +186,7 @@ fn parse_args<I: Iterator<Item = String>>(mut args: I) -> Result<Action, String>
                 ordinary_options = true;
             }
             "--config" => {
-                options.config = Some(PathBuf::from(
-                    args.next().ok_or("--config requires a file path")?,
-                ));
+                options.config = Some(file_value(args.next(), "--config")?);
             }
             "--json" => {
                 options.format = OutputFormat::Json;

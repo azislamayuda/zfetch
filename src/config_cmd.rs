@@ -146,8 +146,8 @@ mod tests {
         assert!(configure(&mut config, &options).is_err());
     }
     #[test]
-    fn default_config_is_valid_json5() {
-        let cfg: Config = json5::from_str(DEFAULT_JSONC).unwrap();
+    fn default_config_is_valid_jsonc() {
+        let cfg = crate::config::parse_jsonc(DEFAULT_JSONC).unwrap();
         cfg.validate().unwrap();
     }
 }

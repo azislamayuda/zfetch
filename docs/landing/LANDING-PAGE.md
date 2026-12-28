@@ -29,13 +29,13 @@ command for the visitor's format. There is no secondary call to action above the
 
   | Tab | Command |
   | --- | --- |
-  | Debian / Ubuntu | `sudo apt install ./zfetch_0.7.0-1_amd64.deb` |
-  | Fedora / Rocky (RPM) | `sudo dnf install ./zfetch-0.7.0-1.el9.x86_64.rpm` |
-  | Arch Linux | `sudo pacman -U ./zfetch-0.7.0-1-x86_64.pkg.tar.zst` |
-  | Portable (static musl) | `tar -xzf zfetch-0.7.0-linux-x86_64-musl.tar.gz` then `./zfetch-0.7.0-linux-x86_64-musl/zfetch` |
+  | Debian / Ubuntu | `sudo apt install ./zfetch_0.9.0-1_amd64.deb` |
+  | Fedora / Rocky (RPM) | `sudo dnf install ./zfetch-0.9.0-1.el9.x86_64.rpm` |
+  | Arch Linux | `sudo pacman -U ./zfetch-0.9.0-1-x86_64.pkg.tar.zst` |
+  | Portable (static musl) | `tar -xzf zfetch-0.9.0-linux-x86_64-musl.tar.gz` then `./zfetch-0.9.0-linux-x86_64-musl/zfetch` |
 
   Each tab notes that the file is downloaded from the Releases page first, and links to the
-  ARM64 file name where one exists (README.md "Release assets — v0.7.0").
+  ARM64 file name where one exists (README.md "Release assets: v0.9.0").
 
 ## 4. Sections, in order
 
@@ -47,11 +47,11 @@ command for the visitor's format. There is no secondary call to action above the
 | 4 | Packages and supported distros | Help the visitor pick a download | **Tested in CI:** `.deb` installed on Ubuntu 22.04 (amd64, arm64); `.rpm` installed on Rocky Linux 9 (x86_64, aarch64); musl and GNU binaries smoke-tested on the native CI runner. **Arch (x86_64): built and inspected in CI, not installed.** It does not count as tested. **Should work, not tested:** Debian, Linux Mint, Pop!_OS (same `.deb` format and GLIBC 2.35 target); AlmaLinux 9 and Fedora (same `.rpm` format and GLIBC 2.34 target); Manjaro and EndeavourOS (Arch package format); Alpine, Void, Gentoo, openSUSE, NixOS (static musl build has no GLIBC requirement). | .github/workflows/release.yml (jobs `build-deb`, `build-rpm`, `build-musl`, `build-arch`); README.md "Linux support and downloads" |
 | 5 | Privacy | Build trust | A normal run is offline; only `--check-update` and `--update` contact GitHub. `--privacy` hides username, hostname, IP and MAC addresses, serials and personal mount paths. Say plainly that Privacy Mode is **not** a guarantee of anonymity. | README.md "Privacy"; docs/RELEASE-NOTES-v0.6.0.md "Privacy" |
 | 6 | Configuration | Show it adapts to the user | JSONC config at `~/.config/zfetch/config.jsonc`, `--init-config`, `--validate-config`, six themes, three layouts, `--only` / `--exclude`, custom ASCII logo. Use the README JSONC example as is. | README.md "Automatic distro logos and customization" |
-| 7 | Verify your download | Serve careful users | `sha256sum -c --ignore-missing SHA256SUMS` and the `cosign verify-blob` command. | README.md "Release assets — v0.7.0" |
+| 7 | Verify your download | Serve careful users | `sha256sum -c --ignore-missing SHA256SUMS` and the `cosign verify-blob` command. | README.md "Release assets: v0.9.0" |
 
 ## 5. Output example
 
-This is the shape of real `zfetch --privacy --no-color --no-logo` output from v0.7.0. Values
+This is the shape of real `zfetch --privacy --no-color --no-logo` output from v0.9.0. Values
 in `<angle brackets>` are placeholders: the page must show example values, never a real
 machine's. The labels, section headings, order and value formats are real. With
 `--privacy`, the identity line and Local IP read `hidden`, as shown. The page may add the
@@ -59,12 +59,13 @@ distro ASCII logo on the left, as a plain `zfetch --no-color` run does.
 
 ```text
 hidden@hidden
-zfetch v0.7.0
+zfetch v0.9.0
 
 SYSTEM INFO ────────────────────────────
 OS          <distro name and version>
 Kernel      <6.8.0-generic>
 Arch        x86_64
+Virt        Bare Metal
 Shell       bash <5.2>
 DE          GNOME <46>
 Session     Wayland
@@ -83,10 +84,12 @@ Swap        <0.00> GiB / <4.00> GiB (<0>%)
 Disk        <120.00> GiB / <250.00> GiB (<48>%) - ext4 [/]
 Local IP    hidden
 Battery     <85>% (<Discharging>)
+Temp        <46.5>°C
+Load        <0.42>, <0.38>, <0.31>
 Uptime      <3h 12m>
 ```
 
-Labels come from `zfetch --list-modules` (20 modules: 9 system, 11 hardware).
+Labels come from `zfetch --list-modules` (23 modules: 10 system, 13 hardware).
 
 ## 6. Numbers
 
@@ -95,8 +98,9 @@ and method next to performance figures.
 
 | Number | What it means | Source |
 | --- | --- | --- |
+| 834,440 bytes | Size of the v0.9.0 compact binary (down 16,880 B / 1.98% from v0.8.1's 851,320 bytes after removing `json5`) | docs/RELEASE-NOTES-v0.9.0.md |
+| 3,328 KiB | Peak RSS of a v0.9.0 run (median of 10 runs) | docs/RELEASE-NOTES-v0.9.0.md |
 | 833,360 bytes | Size of the v0.7.0 compact binary (down 6,224 B from v0.6.0) | docs/RELEASE-NOTES-v0.7.0.md "Performance" |
-| about 3,400 KiB | Average peak RSS of a v0.7.0 run, 30 paired runs per round, on the development laptop | docs/RELEASE-NOTES-v0.7.0.md "Performance" |
 | 4.24–4.42 ms | Median startup of v0.7.0 on the development laptop, `--no-logo --no-color`. v0.7.0 was 2–3% slower than v0.6.0; do not present it as a speed gain | docs/RELEASE-NOTES-v0.7.0.md "Performance" |
 | 0 | Subprocess and `connect()` calls on a normal run on the development laptop | docs/RELEASE-NOTES-v0.7.0.md "Performance" |
 | about 53% / 18% | Smaller binary and lower peak RSS in v0.5.0 than v0.4.0, after removing `zbus` | docs/RELEASE-NOTES-v0.5.0.md "Smaller and faster" |
@@ -142,7 +146,7 @@ Footer text: "Created by Azis Lamayuda · MIT License", matching the README cred
 
 ## 9. Accessibility and SEO basics
 
-- **Page title:** `zfetch — fast Linux system information CLI in Rust`
+- **Page title:** `zfetch: fast Linux system information CLI in Rust`
 - **Meta description** (125 characters):
   `zfetch is a fast, lightweight Linux system information CLI in Rust. Offline by default, with JSON output and native packages.`
 - **Images:** every image needs alt text that says what it shows, such as

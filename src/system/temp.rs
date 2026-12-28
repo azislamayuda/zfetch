@@ -50,10 +50,14 @@ fn read_hwmon_in(root: &Path) -> Option<f64> {
         let Some(priority) = hwmon_priority(&name) else {
             continue;
         };
-        let Ok(raw) = fs::read_to_string(dir.join("temp1_input")) else {
-            continue;
-        };
-        let Some(celsius) = millicelsius_to_celsius(&raw) else {
+        let Some(celsius) = ["temp1_input", "temp2_input", "temp3_input", "temp4_input"]
+            .into_iter()
+            .find_map(|file| {
+                fs::read_to_string(dir.join(file))
+                    .ok()
+                    .and_then(|raw| millicelsius_to_celsius(&raw))
+            })
+        else {
             continue;
         };
         if best.is_none_or(|(best_prio, _)| priority < best_prio) {
@@ -146,7 +150,7 @@ mod tests {
 
         fs::create_dir_all(root.join("hwmon1")).unwrap();
         fs::write(root.join("hwmon1/name"), "coretemp\n").unwrap();
-        fs::write(root.join("hwmon1/temp1_input"), "46200\n").unwrap();
+        fs::write(root.join("hwmon1/temp2_input"), "46200\n").unwrap();
 
         assert_eq!(read_hwmon_in(&root), Some(46.2));
         fs::remove_dir_all(&root).unwrap();

@@ -10,26 +10,26 @@ Designed as a lightweight alternative to Neofetch and Fastfetch, zfetch uses nat
 
 | Project | Details |
 | --- | --- |
-| Latest release | **v0.8.0** (2026-12-11) |
+| Latest release | **v0.9.0** (2026-12-28) |
 | Platform | **Linux** — native packages and portable builds |
 | CPU architectures | **x86_64 / amd64** and **aarch64 / arm64**, depending on format |
 | Language | **Rust (edition 2024)** |
 | License | **MIT** |
 | Author | [Azis Lamayuda](https://github.com/azislamayuda) |
 
-## What's new in v0.8.0
+## What's new in v0.9.0
 
-- **CLI ergonomics:** `--json` shorthand alias for `--format json` (works for both default runs and `--compare`), plus `--skip <MODULES>` alias for `--exclude <MODULES>`.
-- **New native Linux modules:**
-  - `virt`: zero-subprocess container and virtualization detection (Docker, Podman, LXC, Kubernetes, WSL, KVM/QEMU, VMware, VirtualBox, Hyper-V, Xen, Parallels, Bare Metal).
-  - `load`: 1m / 5m / 15m load average from `/proc/loadavg`.
-  - `temp`: safe cross-distro CPU/system temperature from `/sys/class/hwmon` with `/sys/class/thermal` fallback (cleanly omitted in containers/VMs without readable sensors).
-- **Hardened cross-distro resilience:** bounded wall-clock timeouts on all external fallback commands (`rpm`, `lspci`, `ip`, `gdctl`, `ptyxis`, desktop `--version`), panic-safe parallel thread joins, single-quoted `/etc/os-release` and `NAME`/`VERSION_ID` fallbacks, `LOGNAME`/`/etc/hostname` identity fallbacks, and expanded DRM GPU driver recognition for NVIDIA and virtual GPUs.
-- **Toolchain & manifest hygiene:** verified on Rust 1.100.1 (Ubuntu 26.04.1 LTS), removed redundant `package.homepage` warning, and added `[lints]` rules in `Cargo.toml`.
+- **Smaller binary & fewer dependencies:** replaced `json5` (and `ucd-trie`) with a built-in zero-dependency JSONC stripper feeding `serde_json`, leaving only three direct crates (`serde`, `serde_json`, `libc`). Compact binary size dropped from `851,320` bytes (v0.8.1) to `834,440` bytes (`-16,880` B / `-1.98%`).
+- **Lower RAM & fewer reads:** streamed Alpine (`apk`) and Void (`xbps`) package counting with `BufReader`, shared a single `/proc/cpuinfo` read between `virt` and `cpu`, and cached the `ZFETCH_PROFILE` env lookup.
+- **Bug fixes:** `temp` hwmon fallback across `temp1_input`..`temp4_input`, `LOGNAME`/`/etc/hostname` redaction fallbacks in `--doctor --privacy`, strict `--config` path validation, and timing buffer reset in `--benchmark`.
+- **Toolchain & CI:** verified on Rust `1.101.0` (`edition = "2024"`, `rust-version = "1.95"`), updated `Cargo.lock`, and upgraded all GitHub Actions workflows to `actions/checkout@v7` and `actions/upload-artifact@v7`.
 
-Full history: [CHANGELOG.md](CHANGELOG.md).
+Full history: [CHANGELOG.md](CHANGELOG.md) · [docs/RELEASE-NOTES-v0.9.0.md](docs/RELEASE-NOTES-v0.9.0.md).
 
 ### Earlier releases
+
+- **v0.8.1:** Maintenance dependency update (`json5`, `libc`, `memchr`). See [docs/RELEASE-NOTES-v0.8.1.md](docs/RELEASE-NOTES-v0.8.1.md).
+- **v0.8.0:** `--json` and `--skip` shorthands, native `virt`/`load`/`temp` modules, bounded subprocess timeouts, and cross-distro hardening. See [docs/RELEASE-NOTES-v0.8.0.md](docs/RELEASE-NOTES-v0.8.0.md).
 
 - **v0.7.0:** No subprocess on a normal run (dpkg shell version, removed `df` fallback), modular split, `rust-version = "1.95"`, and `cargo deny` in CI. See [docs/RELEASE-NOTES-v0.7.0.md](docs/RELEASE-NOTES-v0.7.0.md).
 
@@ -68,21 +68,21 @@ Hardware and desktop fields are detected on a best-effort basis. Some values req
 
 **Important:** A portable binary is not a guarantee of compatibility with every distribution, kernel, hardware platform, or security policy. The CI matrix validates builds and selected smoke tests; not every Linux distribution has been tested individually. Users of openSUSE, Gentoo, Void, Alpine, NixOS, and other distributions can try the appropriate portable build or compile from source.
 
-### Release assets — v0.8.1
+### Release assets — v0.9.0
 
 Download from [GitHub Releases](https://github.com/azislamayuda/zfetch/releases).
 
 | Asset | Target |
 | --- | --- |
-| `zfetch_0.8.1-1_amd64.deb` | Debian/Ubuntu x86_64 |
-| `zfetch_0.8.1-1_arm64.deb` | Debian/Ubuntu ARM64 |
-| `zfetch-0.8.1-1.el9.x86_64.rpm` | RPM-based Linux x86_64 |
-| `zfetch-0.8.1-1.el9.aarch64.rpm` | RPM-based Linux ARM64 |
-| `zfetch-0.8.1-1-x86_64.pkg.tar.zst` | Arch Linux x86_64 |
-| `zfetch-0.8.1-linux-x86_64-gnu.tar.gz` | GNU/Linux portable x86_64 |
-| `zfetch-0.8.1-linux-aarch64-gnu.tar.gz` | GNU/Linux portable ARM64 |
-| `zfetch-0.8.1-linux-x86_64-musl.tar.gz` | Static portable x86_64 |
-| `zfetch-0.8.1-linux-aarch64-musl.tar.gz` | Static portable ARM64 |
+| `zfetch_0.9.0-1_amd64.deb` | Debian/Ubuntu x86_64 |
+| `zfetch_0.9.0-1_arm64.deb` | Debian/Ubuntu ARM64 |
+| `zfetch-0.9.0-1.el9.x86_64.rpm` | RPM-based Linux x86_64 |
+| `zfetch-0.9.0-1.el9.aarch64.rpm` | RPM-based Linux ARM64 |
+| `zfetch-0.9.0-1-x86_64.pkg.tar.zst` | Arch Linux x86_64 |
+| `zfetch-0.9.0-linux-x86_64-gnu.tar.gz` | GNU/Linux portable x86_64 |
+| `zfetch-0.9.0-linux-aarch64-gnu.tar.gz` | GNU/Linux portable ARM64 |
+| `zfetch-0.9.0-linux-x86_64-musl.tar.gz` | Static portable x86_64 |
+| `zfetch-0.9.0-linux-aarch64-musl.tar.gz` | Static portable ARM64 |
 
 The release also includes `SHA256SUMS` and its Sigstore signature, `SHA256SUMS.sigstore.json`. Run this in the folder that holds `SHA256SUMS` and the files you downloaded:
 
@@ -105,16 +105,16 @@ This identity is the one in the v0.7.0 signing certificate. Each package also ha
 ### Debian, Ubuntu, and derivatives
 
 ```bash
-sudo apt install ./zfetch_0.8.1-1_amd64.deb
+sudo apt install ./zfetch_0.9.0-1_amd64.deb
 zfetch --version
 ```
 
-For an ARM64 system, use `zfetch_0.8.1-1_arm64.deb` instead. APT checks the available runtime dependencies before installation.
+For an ARM64 system, use `zfetch_0.9.0-1_arm64.deb` instead. APT checks the available runtime dependencies before installation.
 
 ### Fedora, Rocky Linux, and RPM-based systems
 
 ```bash
-sudo dnf install ./zfetch-0.8.1-1.el9.x86_64.rpm
+sudo dnf install ./zfetch-0.9.0-1.el9.x86_64.rpm
 zfetch --version
 ```
 
@@ -123,7 +123,7 @@ Use the `aarch64` RPM on ARM64 and your distribution's supported RPM package man
 ### Arch Linux and derivatives
 
 ```bash
-sudo pacman -U ./zfetch-0.8.1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./zfetch-0.9.0-1-x86_64.pkg.tar.zst
 zfetch --version
 ```
 
@@ -134,12 +134,12 @@ A native Arch package is currently provided for x86_64 only.
 The portable build can be executed without installing a system package:
 
 ```bash
-tar -xzf zfetch-0.8.1-linux-x86_64-musl.tar.gz
-./zfetch-0.8.1-linux-x86_64-musl/zfetch --version
-./zfetch-0.8.1-linux-x86_64-musl/zfetch
+tar -xzf zfetch-0.9.0-linux-x86_64-musl.tar.gz
+./zfetch-0.9.0-linux-x86_64-musl/zfetch --version
+./zfetch-0.9.0-linux-x86_64-musl/zfetch
 ```
 
-Choose `aarch64-musl` for ARM64. The GNU portable archives work the same way but need a compatible GLIBC and shared libraries; they extract to `zfetch-0.8.1-linux-<arch>/` (no `-gnu` suffix). Portable archives include `zfetch`, `README.md`, and `LICENSE`.
+Choose `aarch64-musl` for ARM64. The GNU portable archives work the same way but need a compatible GLIBC and shared libraries; they extract to `zfetch-0.9.0-linux-<arch>/` (no `-gnu` suffix). Portable archives include `zfetch`, `README.md`, and `LICENSE`.
 
 ### Build from source
 
@@ -223,7 +223,7 @@ Example JSON excerpt:
 ```json
 {
   "schema_version": 1,
-  "zfetch_version": "0.8.1",
+  "zfetch_version": "0.9.0",
   "identity": {
     "username": "hidden",
     "hostname": "hidden"

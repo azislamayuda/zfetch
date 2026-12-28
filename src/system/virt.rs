@@ -71,7 +71,7 @@ fn has_hypervisor_flag(cpuinfo: &str) -> bool {
     })
 }
 
-pub fn environment() -> String {
+pub fn environment(cpuinfo: Option<&str>) -> String {
     if Path::new("/run/.containerenv").exists() {
         return "Container (Podman)".into();
     }
@@ -100,8 +100,8 @@ pub fn environment() -> String {
             return kind.into();
         }
     }
-    if let Ok(cpuinfo) = fs::read_to_string("/proc/cpuinfo")
-        && has_hypervisor_flag(&cpuinfo)
+    if let Some(cpuinfo) = cpuinfo
+        && has_hypervisor_flag(cpuinfo)
     {
         return "VM".into();
     }

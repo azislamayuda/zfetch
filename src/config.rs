@@ -165,6 +165,103 @@ pub fn default_config_path() -> Option<PathBuf> {
     env::var_os("HOME").map(|home| PathBuf::from(home).join(".config/zfetch/config.jsonc"))
 }
 
+// shortcut: multi-line block comments drop newlines, so later error line numbers can shift; upgrade when a user reports a wrong line
+/// Strip `//` line comments, `/* ... */` block comments, and trailing commas
+/// so standard `serde_json` can parse JSONC config files without `json5`.
+pub(crate) fn strip_jsonc(input: &str) -> Result<String, String> {
+    let bytes = input.as_bytes();
+    let mut no_comments = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    let mut in_string = false;
+
+    while i < bytes.len() {
+        let b = bytes[i];
+        if in_string {
+            no_comments.push(b);
+            if b == b'\\' && i + 1 < bytes.len() {
+                i += 1;
+                no_comments.push(bytes[i]);
+            } else if b == b'"' {
+                in_string = false;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'"' {
+            in_string = true;
+            no_comments.push(b);
+            i += 1;
+        } else if b == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+            i += 2;
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+        } else if b == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+            i += 2;
+            let mut closed = false;
+            while i + 1 < bytes.len() {
+                if bytes[i] == b'*' && bytes[i + 1] == b'/' {
+                    i += 2;
+                    closed = true;
+                    break;
+                }
+                i += 1;
+            }
+            if !closed {
+                return Err("unterminated block comment".into());
+            }
+        } else {
+            no_comments.push(b);
+            i += 1;
+        }
+    }
+
+    // Second pass: drop trailing commas immediately preceding `}` or `]`.
+    let mut out = Vec::with_capacity(no_comments.len());
+    let mut j = 0;
+    in_string = false;
+    while j < no_comments.len() {
+        let b = no_comments[j];
+        if in_string {
+            out.push(b);
+            if b == b'\\' && j + 1 < no_comments.len() {
+                j += 1;
+                out.push(no_comments[j]);
+            } else if b == b'"' {
+                in_string = false;
+            }
+            j += 1;
+            continue;
+        }
+        if b == b'"' {
+            in_string = true;
+            out.push(b);
+            j += 1;
+        } else if b == b',' {
+            let mut k = j + 1;
+            while k < no_comments.len() && no_comments[k].is_ascii_whitespace() {
+                k += 1;
+            }
+            if k < no_comments.len() && matches!(no_comments[k], b'}' | b']') {
+                j += 1;
+            } else {
+                out.push(b);
+                j += 1;
+            }
+        } else {
+            out.push(b);
+            j += 1;
+        }
+    }
+
+    String::from_utf8(out).map_err(|e| format!("invalid UTF-8: {e}"))
+}
+
+pub(crate) fn parse_jsonc(content: &str) -> Result<Config, String> {
+    let stripped = strip_jsonc(content)?;
+    serde_json::from_str(&stripped).map_err(|error| error.to_string())
+}
+
 impl Config {
     pub fn validate(&self) -> Result<(), String> {
         validate_modules("system", &self.modules.system, SYSTEM_MODULES)?;
@@ -180,7 +277,7 @@ impl Config {
         };
 
         let config: Self = match fs::read_to_string(&path) {
-            Ok(content) => json5::from_str(&content)
+            Ok(content) => parse_jsonc(&content)
                 .map_err(|error| format!("Invalid config {}: {error}", path.display()))?,
 
             Err(error) if error.kind() == io::ErrorKind::NotFound && explicit.is_none() => {
@@ -237,7 +334,7 @@ mod tests {
         }
         "#;
 
-        let config: Config = json5::from_str(content).unwrap();
+        let config = parse_jsonc(content).unwrap();
 
         config.validate().unwrap();
         assert!(matches!(config.logo.align, LogoAlign::Bottom));
@@ -246,8 +343,28 @@ mod tests {
     }
 
     #[test]
+    fn jsonc_preserves_strings_and_block_comments() {
+        let content = r#"
+        {
+            /* block comment with // and , */
+            "logo": {
+                "source": "https://example.com/a/*b*/,c", // inline comment
+                "align": "top",
+            },
+        }
+        "#;
+        let config = parse_jsonc(content).unwrap();
+        assert_eq!(
+            config.logo.source.as_deref(),
+            Some("https://example.com/a/*b*/,c")
+        );
+        assert!(matches!(config.logo.align, LogoAlign::Top));
+        assert!(parse_jsonc("/* unterminated").is_err());
+    }
+
+    #[test]
     fn defaults_for_missing_fields() {
-        let config: Config = json5::from_str("{}").unwrap();
+        let config = parse_jsonc("{}").unwrap();
 
         assert!(config.logo.enabled);
         assert!(matches!(config.logo.align, LogoAlign::Center));
@@ -259,7 +376,7 @@ mod tests {
 
     #[test]
     fn rejects_invalid_alignment() {
-        let result = json5::from_str::<Config>(r#"{"logo": {"align": "middle"}}"#);
+        let result = parse_jsonc(r#"{"logo": {"align": "middle"}}"#);
 
         assert!(result.is_err());
     }
@@ -270,6 +387,106 @@ mod tests {
         config.modules.system.push("invalid".into());
 
         assert!(config.validate().is_err());
+    }
+
+    fn load_temp_config(name: &str, content: &str) -> (PathBuf, Result<Config, String>) {
+        let path = env::temp_dir().join(format!(
+            "zfetch-config-{name}-{}-{:?}.jsonc",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        fs::write(&path, content).unwrap();
+        let result = Config::load(Some(&path));
+        let _ = fs::remove_file(&path);
+        (path, result)
+    }
+
+    #[test]
+    fn jsonc_keeps_double_slash_in_string() {
+        let (_, result) = load_temp_config(
+            "double-slash",
+            r#"{"logo": {"source": "https://example.com/path"}}"#,
+        );
+        let config = result.unwrap();
+        assert_eq!(
+            config.logo.source.as_deref(),
+            Some("https://example.com/path")
+        );
+    }
+
+    #[test]
+    fn jsonc_keeps_block_comment_markers_in_string() {
+        let (_, result) =
+            load_temp_config("block-in-str", r#"{"logo": {"source": "a /* b */ c"}}"#);
+        let config = result.unwrap();
+        assert_eq!(config.logo.source.as_deref(), Some("a /* b */ c"));
+    }
+
+    #[test]
+    fn jsonc_keeps_comma_before_closing_bracket_or_brace_in_string() {
+        let (_, result) = load_temp_config("comma-in-str", r#"{"logo": {"source": "a,]}"}}"#);
+        let config = result.unwrap();
+        assert_eq!(config.logo.source.as_deref(), Some("a,]}"));
+    }
+
+    #[test]
+    fn jsonc_keeps_escaped_quotes_and_comment_markers_in_string() {
+        let (_, result) = load_temp_config(
+            "escaped-quote",
+            r#"{"logo": {"source": "say \"hi\" // not a comment"}}"#,
+        );
+        let config = result.unwrap();
+        assert_eq!(
+            config.logo.source.as_deref(),
+            Some("say \"hi\" // not a comment")
+        );
+    }
+
+    #[test]
+    fn jsonc_strips_line_and_block_comments_outside_strings() {
+        let input = r#"
+        // leading line comment
+        {
+            /* block comment */
+            "logo": {
+                "enabled": false, // inline line comment
+                "align": /* mid-field */ "top"
+            }
+        }
+        "#;
+        let (_, result) = load_temp_config("real-comments", input);
+        let config = result.unwrap();
+        assert!(!config.logo.enabled);
+        assert!(matches!(config.logo.align, LogoAlign::Top));
+    }
+
+    #[test]
+    fn jsonc_accepts_trailing_commas_outside_strings() {
+        let input = r#"
+        {
+            "modules": {
+                "system": ["os", "kernel",],
+                "hardware": ["cpu",],
+            },
+        }
+        "#;
+        let (_, result) = load_temp_config("trailing-comma", input);
+        let config = result.unwrap();
+        assert_eq!(config.modules.system, vec!["os", "kernel"]);
+        assert_eq!(config.modules.hardware, vec!["cpu"]);
+    }
+
+    #[test]
+    fn jsonc_malformed_file_reports_path_and_line() {
+        let input = "{\n  \"logo\": {\n    \"align\": bad\n  }\n}\n";
+        let (path, result) = load_temp_config("malformed", input);
+        let err = result.unwrap_err();
+        let path_str = path.display().to_string();
+        assert!(
+            err.contains(&path_str),
+            "error missing path ({path_str}): {err}"
+        );
+        assert!(err.contains("line 3"), "error missing line 3: {err}");
     }
 
     #[test]

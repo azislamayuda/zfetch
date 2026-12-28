@@ -79,19 +79,18 @@ fn detect(cpuinfo: Option<&str>, device_tree: Option<&[u8]>, architecture: &str)
         .unwrap_or_else(|| format!("Unknown CPU ({architecture})"))
 }
 
-/// `details` appends core/thread topology from the same single /proc/cpuinfo read.
-pub fn name(details: bool) -> String {
-    let cpuinfo = fs::read_to_string("/proc/cpuinfo").ok();
+/// `details` appends core/thread topology from the shared /proc/cpuinfo read.
+pub fn name(cpuinfo: Option<&str>, details: bool) -> String {
     // Device tree is common on ARM boards; do not read it when cpuinfo is usable.
-    let dt = if cpuinfo.as_deref().and_then(cpuinfo_name).is_none() {
+    let dt = if cpuinfo.and_then(cpuinfo_name).is_none() {
         fs::read("/proc/device-tree/model")
             .ok()
             .or_else(|| fs::read("/sys/firmware/devicetree/base/model").ok())
     } else {
         None
     };
-    let mut name = detect(cpuinfo.as_deref(), dt.as_deref(), env::consts::ARCH);
-    if details && let Some(t) = cpuinfo.as_deref().and_then(parse_topology) {
+    let mut name = detect(cpuinfo, dt.as_deref(), env::consts::ARCH);
+    if details && let Some(t) = cpuinfo.and_then(parse_topology) {
         name += &format!(" | {} cores / {} threads", t.cores, t.threads);
     }
     name
